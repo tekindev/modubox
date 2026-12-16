@@ -274,6 +274,10 @@
         oldScript.parentNode.replaceChild(newScript, oldScript);
       });
 
+      if (window.ModuleI18N) {
+        window.ModuleI18N.translateModuleContainer(AppState.settings.language || "tr");
+      }
+
       const currentMod = (AppState.modulesByTab[tabId] || []).find((m) => m.id === moduleId);
       const modName = currentMod ? currentMod.name : moduleId;
       announce(`${modName} yüklendi.`);
@@ -384,6 +388,8 @@
       renderToolList("tools");
       if (AppState.modulesByTab.tools.length === 0) {
         renderEmptyModulesState();
+      } else if (window.ModuleI18N) {
+        window.ModuleI18N.translateModuleContainer(activeLang);
       }
       if (storeCatalogLoaded) {
         loadStoreCatalog(false);
@@ -986,6 +992,13 @@
         instBadge.className = "store-dep-badge ready";
         instBadge.textContent = trFn("store.installed");
         titleRow.appendChild(instBadge);
+      }
+
+      if (item.languages && item.languages.length > 0) {
+        const langBadge = document.createElement("span");
+        langBadge.className = "store-lang-badge";
+        langBadge.textContent = item.languages.map((l) => l.toUpperCase()).join(" · ");
+        titleRow.appendChild(langBadge);
       }
 
       const desc = document.createElement("p");

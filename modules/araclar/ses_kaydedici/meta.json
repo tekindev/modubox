@@ -3,5 +3,12 @@
   "name": "Ses Kaydedici & Seslendirme",
   "description": "Seslendirmenler için erişilebilir ses kaydı ve metin-ses klasör kayıt stüdyosu",
   "entry": "tool.py",
-  "icon": ""
+  "icon": "",
+  "languages": [
+    "tr",
+    "en",
+    "de",
+    "fr",
+    "es"
+  ]
 }

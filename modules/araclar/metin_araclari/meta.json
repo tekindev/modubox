@@ -3,5 +3,12 @@
   "name": "Metin Araçları",
   "description": "Kelime sayacı, harf dönüştürücü ve metin analiz araçları",
   "entry": "tool.py",
-  "icon": ""
+  "icon": "",
+  "languages": [
+    "tr",
+    "en",
+    "de",
+    "fr",
+    "es"
+  ]
 }

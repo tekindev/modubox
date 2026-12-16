@@ -3,5 +3,12 @@
   "name": "Belge Dönüştürme",
   "description": "Belgeleri (DOCX, PDF, EPUB, TXT, HTML, MD, ODT, RTF) ve resimleri dönüştürme, tek belge halinde birleştirme aracı",
   "entry": "tool.py",
-  "icon": ""
+  "icon": "",
+  "languages": [
+    "tr",
+    "en",
+    "de",
+    "fr",
+    "es"
+  ]
 }

@@ -530,10 +530,24 @@
       if (key) el.textContent = t(key);
     });
 
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+      const key = el.getAttribute("data-i18n-placeholder");
+      if (key) el.setAttribute("placeholder", t(key));
+    });
+
     document.querySelectorAll("[data-i18n-title]").forEach((el) => {
       const key = el.getAttribute("data-i18n-title");
       if (key) el.setAttribute("title", t(key));
     });
+  }
+
+  function registerModuleTranslations(modId, moduleDict) {
+    if (!moduleDict || typeof moduleDict !== "object") return;
+    for (const [lang, entries] of Object.entries(moduleDict)) {
+      if (!TRANSLATIONS[lang]) TRANSLATIONS[lang] = {};
+      Object.assign(TRANSLATIONS[lang], entries);
+    }
+    applyTranslations(currentLang);
   }
 
   window.I18N = {
@@ -547,5 +561,6 @@
     getModuleName,
     getModuleDesc,
     applyTranslations,
+    registerModuleTranslations,
   };
 })();

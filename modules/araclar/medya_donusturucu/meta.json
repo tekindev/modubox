@@ -3,5 +3,12 @@
   "name": "Ses & Video Dönüştürücü",
   "description": "Ses ve video dosyalarını tekil, çoklu veya klasör halinde toplu dönüştürme ve çıkarma aracı",
   "entry": "tool.py",
-  "icon": ""
+  "icon": "",
+  "languages": [
+    "tr",
+    "en",
+    "de",
+    "fr",
+    "es"
+  ]
 }

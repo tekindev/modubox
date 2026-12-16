@@ -3,5 +3,12 @@
   "name": "QR Kod Tarayıcı",
   "description": "Görsel yükleme, panodan tarama ve canlı kamera ile anında QR kod okuma",
   "entry": "tool.py",
-  "icon": ""
+  "icon": "",
+  "languages": [
+    "tr",
+    "en",
+    "de",
+    "fr",
+    "es"
+  ]
 }

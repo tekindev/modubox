@@ -812,6 +812,7 @@ class ModuleStoreManager:
                                 "name": meta.get("name", mod_id),
                                 "description": meta.get("description", ""),
                                 "icon": meta.get("icon", "tool"),
+                                "languages": meta.get("languages", ["tr"]),
                                 "installed": installed_mod,
                                 "deps": dep_statuses,
                             })

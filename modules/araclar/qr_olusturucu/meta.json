@@ -3,5 +3,12 @@
   "name": "QR Kod Oluşturucu",
   "description": "Canlı QR kod üretici, açılır listeden 30 farklı şekil (kalp, yıldız vb.) ve indirme desteği",
   "entry": "tool.py",
-  "icon": ""
+  "icon": "",
+  "languages": [
+    "tr",
+    "en",
+    "de",
+    "fr",
+    "es"
+  ]
 }

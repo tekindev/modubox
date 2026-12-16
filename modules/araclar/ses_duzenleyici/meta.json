@@ -3,5 +3,12 @@
   "name": "Ses Düzenleme Aracı",
   "description": "Çoklu ses akışı, dakika-saniye-salise hassasiyetinde parça ayırma, kesme, dinleme ve dışa aktarma stüdyosu",
   "entry": "tool.py",
-  "icon": ""
+  "icon": "",
+  "languages": [
+    "tr",
+    "en",
+    "de",
+    "fr",
+    "es"
+  ]
 }
