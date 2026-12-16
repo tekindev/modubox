@@ -7,6 +7,8 @@ import sys
 import os
 import json
 import time
+import shutil
+import zipfile
 import inspect
 import tempfile
 import threading
@@ -347,6 +349,7 @@ class AppAPI:
     def __init__(self, module_manager: ModuleManager, settings_manager: SettingsManager):
         self.mgr = module_manager
         self.settings_mgr = settings_manager
+        self.store_mgr = ModuleStoreManager(module_manager)
 
     def get_modules(self, category: Optional[str] = None) -> List[Dict[str, Any]]:
         """Arayüze sıralı yüklü modüllerin listesini (kategoriye göre filtrelenmiş) gönderir."""
@@ -463,6 +466,22 @@ class AppAPI:
     def download_and_apply_update(self, download_url: str) -> Dict[str, Any]:
         """Yeni .exe sürümünü indirir ve uygulamayı yeniden başlatarak uygular."""
         return UpdateManager.download_and_apply_update(download_url)
+
+    def get_store_catalog(self, force_refresh: bool = False) -> Dict[str, Any]:
+        """GitHub'dan kurulabilir modül kataloğunu ve bağımlılık durumunu getirir."""
+        return self.store_mgr.get_catalog(force_refresh=force_refresh)
+
+    def install_store_module(self, module_id: str) -> Dict[str, Any]:
+        """Belirtilen modülü ve gerekli harici araçları (ffmpeg, yt-dlp, pandoc) kurar."""
+        return self.store_mgr.install_module(module_id)
+
+    def install_all_store_modules(self) -> Dict[str, Any]:
+        """Katalogdaki tüm modülleri ve eksik harici araçları tek seferde kurar."""
+        return self.store_mgr.install_all()
+
+    def uninstall_store_module(self, module_id: str) -> Dict[str, Any]:
+        """Belirtilen modülü diskten kaldırır."""
+        return self.store_mgr.uninstall_module(module_id)
 
 
 class UpdateManager:
@@ -604,6 +623,251 @@ class UpdateManager:
             return {"success": True, "restarting": True}
         except Exception as e:
             return {"success": False, "error": f"Güncelleyici başlatılamadı: {str(e)}"}
+
+
+class ModuleStoreManager:
+    """GitHub üzerinden modülleri ve harici CLI araçlarını (ffmpeg, yt-dlp, pandoc) indirip kuran yönetici."""
+
+    REPO_ZIP_URL = f"https://codeload.github.com/{GITHUB_REPO}/zip/refs/heads/main"
+    YTDLP_URL = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_x86.exe"
+    FFMPEG_ZIP_URL = "https://github.com/BtbN/FFmpeg-Builds/releases/latest/download/ffmpeg-master-latest-win64-gpl.zip"
+    PANDOC_API_URL = "https://api.github.com/repos/jgm/pandoc/releases/latest"
+
+    MODULE_BINARY_DEPS: Dict[str, List[str]] = {
+        "belge_donusturucu": ["pandoc"],
+        "medya_donusturucu": ["ffmpeg"],
+        "ses_duzenleyici": ["ffmpeg"],
+        "ses_kaydedici": ["ffmpeg"],
+        "youtube_indirici": ["yt-dlp", "ffmpeg"],
+    }
+
+    BINARY_LABELS: Dict[str, str] = {
+        "ffmpeg": "FFmpeg & FFplay",
+        "yt-dlp": "yt-dlp",
+        "pandoc": "Pandoc",
+    }
+
+    def __init__(self, module_manager: ModuleManager):
+        self.mgr = module_manager
+        self._lock = threading.Lock()
+        self._cache_zip_path = os.path.join(tempfile.gettempdir(), "modubox_repo_main.zip")
+        self._cache_ts = 0.0
+
+    def _tools_dir(self) -> str:
+        path = os.path.join(self.mgr.modules_dir, "tools_tools")
+        os.makedirs(path, exist_ok=True)
+        return path
+
+    def _araclar_dir(self) -> str:
+        path = os.path.join(self.mgr.modules_dir, "araclar")
+        os.makedirs(path, exist_ok=True)
+        return path
+
+    def _is_binary_installed(self, dep_key: str) -> bool:
+        tools_dir = self._tools_dir()
+        if dep_key == "ffmpeg":
+            return os.path.isfile(os.path.join(tools_dir, "ffmpeg.exe")) or bool(shutil.which("ffmpeg"))
+        if dep_key == "yt-dlp":
+            return os.path.isfile(os.path.join(tools_dir, "yt-dlp_x86.exe")) or bool(shutil.which("yt-dlp"))
+        if dep_key == "pandoc":
+            return os.path.isfile(os.path.join(tools_dir, "pandoc.exe")) or bool(shutil.which("pandoc"))
+        return True
+
+    def _download_file(self, url: str, dest_path: str, timeout: int = 120) -> None:
+        req = urllib.request.Request(url, headers={"User-Agent": f"ModuBox/{APP_VERSION}"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp, open(dest_path, "wb") as out_f:
+            while True:
+                chunk = resp.read(65536)
+                if not chunk:
+                    break
+                out_f.write(chunk)
+
+    def _ensure_repo_zip(self, force_refresh: bool = False) -> str:
+        now = time.time()
+        if (
+            not force_refresh
+            and os.path.isfile(self._cache_zip_path)
+            and (now - self._cache_ts) < 300
+        ):
+            return self._cache_zip_path
+        tmp_dl = self._cache_zip_path + ".tmp"
+        self._download_file(self.REPO_ZIP_URL, tmp_dl, timeout=60)
+        os.replace(tmp_dl, self._cache_zip_path)
+        self._cache_ts = now
+        return self._cache_zip_path
+
+    def _ensure_binary_dep(self, dep_key: str) -> None:
+        if self._is_binary_installed(dep_key):
+            return
+
+        tools_dir = self._tools_dir()
+        if dep_key == "yt-dlp":
+            dest = os.path.join(tools_dir, "yt-dlp_x86.exe")
+            tmp_exe = dest + ".tmp"
+            self._download_file(self.YTDLP_URL, tmp_exe, timeout=120)
+            os.replace(tmp_exe, dest)
+            return
+
+        if dep_key == "ffmpeg":
+            tmp_zip = os.path.join(tempfile.gettempdir(), "modubox_ffmpeg.zip")
+            try:
+                self._download_file(self.FFMPEG_ZIP_URL, tmp_zip, timeout=300)
+                with zipfile.ZipFile(tmp_zip, "r") as zf:
+                    for member in zf.namelist():
+                        base = os.path.basename(member).lower()
+                        if base in ("ffmpeg.exe", "ffplay.exe"):
+                            target_path = os.path.join(tools_dir, base)
+                            with zf.open(member) as src, open(target_path, "wb") as dst:
+                                shutil.copyfileobj(src, dst)
+            finally:
+                if os.path.isfile(tmp_zip):
+                    os.remove(tmp_zip)
+            return
+
+        if dep_key == "pandoc":
+            req = urllib.request.Request(
+                self.PANDOC_API_URL,
+                headers={
+                    "Accept": "application/vnd.github+json",
+                    "User-Agent": f"ModuBox/{APP_VERSION}",
+                },
+            )
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                release_data = json.loads(resp.read().decode("utf-8"))
+            zip_url = None
+            for asset in release_data.get("assets") or []:
+                name = (asset.get("name") or "").lower()
+                if "windows-x86_64" in name and name.endswith(".zip"):
+                    zip_url = asset.get("browser_download_url")
+                    break
+            if not zip_url:
+                raise RuntimeError("Pandoc Windows paketi bulunamadı.")
+
+            tmp_zip = os.path.join(tempfile.gettempdir(), "modubox_pandoc.zip")
+            try:
+                self._download_file(zip_url, tmp_zip, timeout=180)
+                with zipfile.ZipFile(tmp_zip, "r") as zf:
+                    for member in zf.namelist():
+                        if os.path.basename(member).lower() == "pandoc.exe":
+                            target_path = os.path.join(tools_dir, "pandoc.exe")
+                            with zf.open(member) as src, open(target_path, "wb") as dst:
+                                shutil.copyfileobj(src, dst)
+                            break
+            finally:
+                if os.path.isfile(tmp_zip):
+                    os.remove(tmp_zip)
+            return
+
+    def _extract_module_from_zip(self, zip_path: str, module_id: str) -> bool:
+        araclar_dir = self._araclar_dir()
+        target_mod_dir = os.path.join(araclar_dir, module_id)
+        os.makedirs(target_mod_dir, exist_ok=True)
+
+        extracted_any = False
+        marker = f"/modules/araclar/{module_id}/"
+        with zipfile.ZipFile(zip_path, "r") as zf:
+            for member in zf.namelist():
+                if marker in member and not member.endswith("/"):
+                    rel_path = member.split(marker, 1)[1]
+                    if not rel_path or ".." in rel_path.split("/"):
+                        continue
+                    dest_file = os.path.join(target_mod_dir, rel_path.replace("/", os.sep))
+                    os.makedirs(os.path.dirname(dest_file), exist_ok=True)
+                    with zf.open(member) as src, open(dest_file, "wb") as dst:
+                        shutil.copyfileobj(src, dst)
+                    extracted_any = True
+        return extracted_any
+
+    def get_catalog(self, force_refresh: bool = False) -> Dict[str, Any]:
+        try:
+            with self._lock:
+                zip_path = self._ensure_repo_zip(force_refresh=force_refresh)
+                catalog: List[Dict[str, Any]] = []
+                araclar_dir = self._araclar_dir()
+
+                with zipfile.ZipFile(zip_path, "r") as zf:
+                    for member in zf.namelist():
+                        if "/modules/araclar/" in member and member.endswith("/meta.json"):
+                            parts = member.split("/modules/araclar/", 1)[1].split("/")
+                            if len(parts) != 2:
+                                continue
+                            mod_id = parts[0]
+                            try:
+                                meta = json.loads(zf.read(member).decode("utf-8"))
+                            except Exception:
+                                meta = {}
+                            deps = self.MODULE_BINARY_DEPS.get(mod_id, [])
+                            dep_statuses = [
+                                {
+                                    "key": d,
+                                    "label": self.BINARY_LABELS.get(d, d),
+                                    "installed": self._is_binary_installed(d),
+                                }
+                                for d in deps
+                            ]
+                            installed_mod = os.path.isfile(os.path.join(araclar_dir, mod_id, "tool.py"))
+                            catalog.append({
+                                "id": mod_id,
+                                "name": meta.get("name", mod_id),
+                                "description": meta.get("description", ""),
+                                "icon": meta.get("icon", "tool"),
+                                "installed": installed_mod,
+                                "deps": dep_statuses,
+                            })
+
+                catalog.sort(key=lambda item: tr_sort_key(item["name"]))
+                return {"success": True, "catalog": catalog}
+        except Exception as e:
+            return {"success": False, "error": f"Modül kataloğu alınamadı: {str(e)}"}
+
+    def install_module(self, module_id: str) -> Dict[str, Any]:
+        try:
+            with self._lock:
+                zip_path = self._ensure_repo_zip(force_refresh=False)
+                ok = self._extract_module_from_zip(zip_path, module_id)
+                if not ok:
+                    return {"success": False, "error": f"'{module_id}' modülü GitHub deposunda bulunamadı."}
+
+                for dep in self.MODULE_BINARY_DEPS.get(module_id, []):
+                    self._ensure_binary_dep(dep)
+
+                modules = self.mgr.discover_and_load_modules()
+                return {"success": True, "modules": modules, "installed_id": module_id}
+        except Exception as e:
+            return {"success": False, "error": f"Kurulum hatası: {str(e)}"}
+
+    def install_all(self) -> Dict[str, Any]:
+        cat_res = self.get_catalog(force_refresh=True)
+        if not cat_res.get("success"):
+            return cat_res
+        try:
+            with self._lock:
+                zip_path = self._ensure_repo_zip(force_refresh=False)
+                needed_deps = set()
+                for item in cat_res.get("catalog", []):
+                    mod_id = item["id"]
+                    self._extract_module_from_zip(zip_path, mod_id)
+                    for dep in self.MODULE_BINARY_DEPS.get(mod_id, []):
+                        needed_deps.add(dep)
+
+                for dep in sorted(needed_deps):
+                    self._ensure_binary_dep(dep)
+
+                modules = self.mgr.discover_and_load_modules()
+                return {"success": True, "modules": modules}
+        except Exception as e:
+            return {"success": False, "error": f"Toplu kurulum hatası: {str(e)}"}
+
+    def uninstall_module(self, module_id: str) -> Dict[str, Any]:
+        try:
+            with self._lock:
+                target_dir = os.path.join(self._araclar_dir(), module_id)
+                if os.path.isdir(target_dir):
+                    shutil.rmtree(target_dir)
+                modules = self.mgr.discover_and_load_modules()
+                return {"success": True, "modules": modules, "uninstalled_id": module_id}
+        except Exception as e:
+            return {"success": False, "error": f"Kaldırma hatası: {str(e)}"}
 
 
 def main():

@@ -541,8 +541,27 @@
       btn.addEventListener("click", () => {
         const target = btn.getAttribute("data-target");
         switchSettingsTab(target);
+        if (target === "panel-store" && !storeCatalogLoaded) {
+          loadStoreCatalog(false);
+        }
       });
     });
+
+    // Sol menüdeki Modül Yükle butonu
+    const btnOpenStore = document.getElementById("btn-open-store");
+    if (btnOpenStore) {
+      btnOpenStore.addEventListener("click", openModuleStore);
+    }
+
+    const btnStoreRefresh = document.getElementById("btn-store-refresh");
+    if (btnStoreRefresh) {
+      btnStoreRefresh.addEventListener("click", () => loadStoreCatalog(true));
+    }
+
+    const btnStoreInstallAll = document.getElementById("btn-store-install-all");
+    if (btnStoreInstallAll) {
+      btnStoreInstallAll.addEventListener("click", () => installAllStoreModules());
+    }
 
     // Tema Kartları
     dom.cardThemeDark.addEventListener("click", () => saveTheme("dark"));
@@ -834,6 +853,226 @@
     }
   }
 
+  let storeCatalogLoaded = false;
+
+  function openModuleStore() {
+    openSettingsModal();
+    switchSettingsTab("panel-store");
+    if (!storeCatalogLoaded) {
+      loadStoreCatalog(false);
+    }
+  }
+
+  function renderEmptyModulesState() {
+    const container = document.getElementById("module-container");
+    if (!container) return;
+    container.innerHTML = `
+      <div class="empty-modules-state">
+        <h2>ModuBox'a Hoş Geldiniz</h2>
+        <p>Henüz kurulu bir araç modülü bulunmuyor. GitHub üzerinden dilediğiniz modülleri ve gerekli araçları (FFmpeg, yt-dlp, Pandoc) tek tıkla kurabilirsiniz.</p>
+        <button type="button" class="btn btn-primary" id="btn-empty-open-store">
+          + Modül Yükle'yi Aç
+        </button>
+      </div>
+    `;
+    const btn = document.getElementById("btn-empty-open-store");
+    if (btn) btn.addEventListener("click", openModuleStore);
+  }
+
+  function applyUpdatedModulesList(modules) {
+    AppState.modulesByTab.tools = modules || [];
+    renderToolList("tools");
+    if (AppState.modulesByTab.tools.length > 0) {
+      const currentId = AppState.activeModuleId.tools;
+      const stillExists = AppState.modulesByTab.tools.some((m) => m.id === currentId);
+      if (!stillExists) {
+        selectModule(AppState.modulesByTab.tools[0].id, false, "tools");
+      }
+    } else {
+      AppState.activeModuleId.tools = null;
+      renderEmptyModulesState();
+    }
+  }
+
+  async function loadStoreCatalog(forceRefresh = false) {
+    if (!window.pywebview?.api?.get_store_catalog) return;
+    const statusLine = document.getElementById("store-status-line");
+    const listEl = document.getElementById("store-catalog-list");
+    const btnRefresh = document.getElementById("btn-store-refresh");
+
+    if (statusLine) statusLine.textContent = "GitHub üzerinden modül kataloğu alınıyor...";
+    if (btnRefresh) btnRefresh.disabled = true;
+
+    try {
+      const res = await window.pywebview.api.get_store_catalog(forceRefresh);
+      if (!res || !res.success) {
+        const msg = res?.error || "Modül listesi alınamadı.";
+        if (statusLine) statusLine.textContent = msg;
+        showToast(msg, "error");
+        return;
+      }
+      storeCatalogLoaded = true;
+      const catalog = res.catalog || [];
+      if (statusLine) statusLine.textContent = `${catalog.length} modül listelendi.`;
+      renderStoreCatalog(catalog);
+    } catch (err) {
+      if (statusLine) statusLine.textContent = "Katalog yüklenirken hata oluştu.";
+      showToast("Katalog hatası: " + err, "error");
+    } finally {
+      if (btnRefresh) btnRefresh.disabled = false;
+    }
+  }
+
+  function renderStoreCatalog(catalog) {
+    const listEl = document.getElementById("store-catalog-list");
+    if (!listEl) return;
+    listEl.innerHTML = "";
+
+    catalog.forEach((item) => {
+      const card = document.createElement("div");
+      card.className = "store-card";
+
+      const info = document.createElement("div");
+      info.className = "store-card-info";
+
+      const titleRow = document.createElement("div");
+      titleRow.className = "store-card-title-row";
+      const titleText = document.createElement("span");
+      titleText.textContent = item.name;
+      titleRow.appendChild(titleText);
+
+      if (item.installed) {
+        const instBadge = document.createElement("span");
+        instBadge.className = "store-dep-badge ready";
+        instBadge.textContent = "Kurulu";
+        titleRow.appendChild(instBadge);
+      }
+
+      const desc = document.createElement("p");
+      desc.className = "store-card-desc";
+      desc.textContent = item.description || "";
+
+      info.appendChild(titleRow);
+      info.appendChild(desc);
+
+      if (item.deps && item.deps.length > 0) {
+        const depsRow = document.createElement("div");
+        depsRow.className = "store-deps-row";
+        item.deps.forEach((dep) => {
+          const badge = document.createElement("span");
+          badge.className = "store-dep-badge" + (dep.installed ? " ready" : "");
+          badge.textContent = dep.installed ? `${dep.label} ✓` : `${dep.label} (otomatik kurulur)`;
+          depsRow.appendChild(badge);
+        });
+        info.appendChild(depsRow);
+      }
+
+      const actions = document.createElement("div");
+      actions.className = "store-card-actions";
+
+      const actionBtn = document.createElement("button");
+      actionBtn.type = "button";
+      actionBtn.className = item.installed ? "btn btn-sm btn-secondary" : "btn btn-sm btn-primary";
+      actionBtn.textContent = item.installed ? "Güncelle" : "Yükle";
+      actionBtn.addEventListener("click", () => installStoreModule(item.id, actionBtn));
+      actions.appendChild(actionBtn);
+
+      if (item.installed) {
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.className = "btn btn-sm btn-secondary";
+        removeBtn.textContent = "Kaldır";
+        removeBtn.addEventListener("click", () => uninstallStoreModule(item.id, removeBtn));
+        actions.appendChild(removeBtn);
+      }
+
+      card.appendChild(info);
+      card.appendChild(actions);
+      listEl.appendChild(card);
+    });
+  }
+
+  async function installStoreModule(moduleId, btn) {
+    if (!window.pywebview?.api?.install_store_module) return;
+    const statusLine = document.getElementById("store-status-line");
+    const origText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "Kuruluyor...";
+    if (statusLine) statusLine.textContent = `'${moduleId}' ve gerekli araçlar indiriliyor, lütfen bekleyin...`;
+
+    try {
+      const res = await window.pywebview.api.install_store_module(moduleId);
+      if (res && res.success) {
+        applyUpdatedModulesList(res.modules);
+        showToast(`'${moduleId}' başarıyla kuruldu!`, "success");
+        await loadStoreCatalog(false);
+      } else {
+        const msg = res?.error || "Modül kurulamadı.";
+        if (statusLine) statusLine.textContent = msg;
+        showToast(msg, "error", 5000);
+        btn.disabled = false;
+        btn.textContent = origText;
+      }
+    } catch (err) {
+      showToast("Kurulum hatası: " + err, "error");
+      btn.disabled = false;
+      btn.textContent = origText;
+    }
+  }
+
+  async function installAllStoreModules() {
+    if (!window.pywebview?.api?.install_all_store_modules) return;
+    const btnAll = document.getElementById("btn-store-install-all");
+    const statusLine = document.getElementById("store-status-line");
+    if (btnAll) {
+      btnAll.disabled = true;
+      btnAll.textContent = "Tümü indiriliyor ve kuruluyor...";
+    }
+    if (statusLine) statusLine.textContent = "Tüm modüller ve harici araçlar (FFmpeg, yt-dlp, Pandoc) indiriliyor, bu işlem birkaç dakika sürebilir...";
+
+    try {
+      const res = await window.pywebview.api.install_all_store_modules();
+      if (res && res.success) {
+        applyUpdatedModulesList(res.modules);
+        showToast("Tüm modüller ve araçlar başarıyla kuruldu!", "success", 5000);
+        await loadStoreCatalog(false);
+      } else {
+        const msg = res?.error || "Toplu kurulum başarısız.";
+        if (statusLine) statusLine.textContent = msg;
+        showToast(msg, "error", 5000);
+      }
+    } catch (err) {
+      showToast("Toplu kurulum hatası: " + err, "error");
+    } finally {
+      if (btnAll) {
+        btnAll.disabled = false;
+        btnAll.textContent = "Tüm Modülleri & Araçları Kur";
+      }
+    }
+  }
+
+  async function uninstallStoreModule(moduleId, btn) {
+    if (!window.pywebview?.api?.uninstall_store_module) return;
+    btn.disabled = true;
+    btn.textContent = "Kaldırılıyor...";
+    try {
+      const res = await window.pywebview.api.uninstall_store_module(moduleId);
+      if (res && res.success) {
+        applyUpdatedModulesList(res.modules);
+        showToast(`'${moduleId}' kaldırıldı.`, "info");
+        await loadStoreCatalog(false);
+      } else {
+        showToast(res?.error || "Modül kaldırılamadı.", "error");
+        btn.disabled = false;
+        btn.textContent = "Kaldır";
+      }
+    } catch (err) {
+      showToast("Kaldırma hatası: " + err, "error");
+      btn.disabled = false;
+      btn.textContent = "Kaldır";
+    }
+  }
+
   /**
    * Google Chrome Tarzı Sekmeler Arasında Geçiş Yapar.
    */
@@ -1042,9 +1281,11 @@
           // Menüyü oluştur
           renderToolList("tools");
 
-          // İlk modülü otomatik seç
+          // İlk modülü otomatik seç veya boş durum ekranını göster
           if (AppState.modulesByTab.tools.length > 0) {
             selectModule(AppState.modulesByTab.tools[0].id, false, "tools");
+          } else {
+            renderEmptyModulesState();
           }
 
           announce(`${AppState.modulesByTab.tools.length} adet araç başarıyla yüklendi.`);

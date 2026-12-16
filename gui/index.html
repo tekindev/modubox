@@ -85,6 +85,16 @@
               </div>
             </div>
 
+            <!-- Modül Yükle Hızlı Butonu -->
+            <button
+              type="button"
+              class="btn btn-primary sidebar-store-btn"
+              id="btn-open-store"
+              aria-label="Modül Yükle Mağazasını Aç"
+            >
+              <span>+ Modül Yükle</span>
+            </button>
+
             <!-- Ayarlar Buton Çubuğu -->
             <div class="sidebar-user-bar">
               <div class="user-bar-info">
@@ -196,6 +206,18 @@
           >
             <span class="settings-tab-icon" aria-hidden="true"></span>
             <span>Güncellemeler</span>
+          </button>
+          <button 
+            type="button" 
+            role="tab" 
+            class="settings-tab-btn" 
+            id="tab-btn-store" 
+            aria-selected="false" 
+            aria-controls="panel-store" 
+            data-target="panel-store"
+          >
+            <span class="settings-tab-icon" aria-hidden="true"></span>
+            <span>Modül Yükle</span>
           </button>
         </div>
       </div>
@@ -535,6 +557,34 @@
                 </div>
               </div>
             </div>
+          </section>
+
+          <!-- 6. Modül Yükle (Mağaza) Sekmesi -->
+          <section 
+            class="settings-panel" 
+            id="panel-store" 
+            role="tabpanel" 
+            aria-labelledby="tab-btn-store"
+          >
+            <div class="settings-panel-header">
+              <h2 class="settings-panel-title">Modül Yükle (GitHub Mağazası)</h2>
+              <p class="settings-panel-desc">İhtiyacınız olan araçları GitHub üzerinden tek tıkla indirin. Gerekli harici araçlar (FFmpeg, yt-dlp, Pandoc) otomatik olarak kurulur.</p>
+            </div>
+
+            <div class="store-toolbar">
+              <button type="button" class="btn btn-primary" id="btn-store-install-all">
+                Tüm Modülleri &amp; Araçları Kur
+              </button>
+              <button type="button" class="btn btn-secondary" id="btn-store-refresh">
+                Listeyi Yenile
+              </button>
+            </div>
+
+            <div class="store-status-line" id="store-status-line">
+              Modül listesi yüklenmeye hazır.
+            </div>
+
+            <div class="store-catalog-list" id="store-catalog-list"></div>
           </section>
         </div>
       </div>

@@ -1757,3 +1757,115 @@ html, body {
   gap: 10px;
   flex-wrap: wrap;
 }
+
+/* Modül Yükle / Mağaza */
+.sidebar-store-btn {
+  width: 100%;
+  margin-bottom: 10px;
+  justify-content: center;
+  font-weight: 600;
+}
+
+.store-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.store-status-line {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 14px;
+}
+
+.store-catalog-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.store-card {
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.store-card-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.store-card-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: var(--text-header);
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.store-card-desc {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin: 4px 0 6px 0;
+  line-height: 1.4;
+}
+
+.store-deps-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.store-dep-badge {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background-color: var(--bg-primary);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+}
+
+.store-dep-badge.ready {
+  color: var(--status-online);
+  border-color: var(--status-online);
+}
+
+.store-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.empty-modules-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 48px 24px;
+  height: 100%;
+  color: var(--text-normal);
+}
+
+.empty-modules-state h2 {
+  color: var(--text-header);
+  margin-bottom: 8px;
+}
+
+.empty-modules-state p {
+  color: var(--text-muted);
+  max-width: 440px;
+  margin-bottom: 20px;
+  line-height: 1.5;
+}
