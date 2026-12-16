@@ -1045,13 +1045,64 @@
     });
   }
 
+  let storeProgressTimer = null;
+
+  function startStoreProgressPolling() {
+    const wrap = document.getElementById("store-progress-wrap");
+    const stageEl = document.getElementById("store-progress-stage");
+    const statsEl = document.getElementById("store-progress-stats");
+    const fillEl = document.getElementById("store-progress-fill");
+    const barEl = document.getElementById("store-progress-bar");
+    if (wrap) wrap.style.display = "block";
+    if (stageEl) stageEl.textContent = "Hazırlanıyor...";
+    if (statsEl) statsEl.textContent = "0%";
+    if (fillEl) fillEl.style.width = "0%";
+
+    stopStoreProgressPolling(false);
+    storeProgressTimer = setInterval(async () => {
+      if (!window.pywebview?.api?.get_store_progress) return;
+      try {
+        const p = await window.pywebview.api.get_store_progress();
+        if (!p || !p.active) return;
+        if (stageEl && p.stage) stageEl.textContent = p.stage;
+
+        const pct = typeof p.percent === "number" ? p.percent : 0;
+        const speedStr = p.speed_mbps > 0 ? ` • ${p.speed_mbps.toFixed(1)} MB/s` : "";
+        const sizeStr = p.total_mb > 0
+          ? ` (${p.downloaded_mb.toFixed(1)} / ${p.total_mb.toFixed(1)} MB)`
+          : (p.downloaded_mb > 0 ? ` (${p.downloaded_mb.toFixed(1)} MB)` : "");
+
+        if (pct >= 0) {
+          if (fillEl) fillEl.style.width = `${pct}%`;
+          if (barEl) barEl.setAttribute("aria-valuenow", String(pct));
+          if (statsEl) statsEl.textContent = `${pct}%${sizeStr}${speedStr}`;
+        } else {
+          if (fillEl) fillEl.style.width = "100%";
+          if (statsEl) statsEl.textContent = `${sizeStr.trim() || "..."}${speedStr}`;
+        }
+      } catch (_) {}
+    }, 250);
+  }
+
+  function stopStoreProgressPolling(hideWrap = true) {
+    if (storeProgressTimer) {
+      clearInterval(storeProgressTimer);
+      storeProgressTimer = null;
+    }
+    if (hideWrap) {
+      const wrap = document.getElementById("store-progress-wrap");
+      if (wrap) wrap.style.display = "none";
+    }
+  }
+
   async function installStoreModule(moduleId, btn) {
     if (!window.pywebview?.api?.install_store_module) return;
     const statusLine = document.getElementById("store-status-line");
     const origText = btn.textContent;
     btn.disabled = true;
-    btn.textContent = "Kuruluyor...";
+    btn.textContent = window.I18N ? window.I18N.t("store.installing") : "Kuruluyor...";
     if (statusLine) statusLine.textContent = `'${moduleId}' ve gerekli araçlar indiriliyor, lütfen bekleyin...`;
+    startStoreProgressPolling();
 
     try {
       const res = await window.pywebview.api.install_store_module(moduleId);
@@ -1070,6 +1121,8 @@
       showToast("Kurulum hatası: " + err, "error");
       btn.disabled = false;
       btn.textContent = origText;
+    } finally {
+      stopStoreProgressPolling(true);
     }
   }
 
@@ -1079,9 +1132,10 @@
     const statusLine = document.getElementById("store-status-line");
     if (btnAll) {
       btnAll.disabled = true;
-      btnAll.textContent = "Tümü indiriliyor ve kuruluyor...";
+      btnAll.textContent = window.I18N ? window.I18N.t("store.installing") : "Kuruluyor...";
     }
     if (statusLine) statusLine.textContent = "Tüm modüller ve harici araçlar (FFmpeg, yt-dlp, Pandoc) indiriliyor, bu işlem birkaç dakika sürebilir...";
+    startStoreProgressPolling();
 
     try {
       const res = await window.pywebview.api.install_all_store_modules();
@@ -1097,9 +1151,10 @@
     } catch (err) {
       showToast("Toplu kurulum hatası: " + err, "error");
     } finally {
+      stopStoreProgressPolling(true);
       if (btnAll) {
         btnAll.disabled = false;
-        btnAll.textContent = "Tüm Modülleri & Araçları Kur";
+        btnAll.textContent = window.I18N ? window.I18N.t("store.install_all") : "Tüm Modülleri & Araçları Kur";
       }
     }
   }

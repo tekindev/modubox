@@ -484,6 +484,10 @@ class AppAPI:
         """Belirtilen modülü diskten kaldırır."""
         return self.store_mgr.uninstall_module(module_id)
 
+    def get_store_progress(self) -> Dict[str, Any]:
+        """Devam eden modül/araç indirme ilerlemesini döner."""
+        return self.store_mgr.get_progress()
+
 
 class UpdateManager:
     """GitHub Releases tabanlı otomatik güncelleme yöneticisi."""
@@ -659,8 +663,25 @@ class ModuleStoreManager:
     def __init__(self, module_manager: ModuleManager):
         self.mgr = module_manager
         self._lock = threading.Lock()
+        self._progress_lock = threading.Lock()
+        self._progress: Dict[str, Any] = {
+            "active": False,
+            "stage": "",
+            "percent": 0,
+            "downloaded_mb": 0.0,
+            "total_mb": 0.0,
+            "speed_mbps": 0.0,
+        }
         self._cache_zip_path = os.path.join(tempfile.gettempdir(), "modubox_repo_main.zip")
         self._cache_ts = 0.0
+
+    def _set_progress(self, **kwargs: Any) -> None:
+        with self._progress_lock:
+            self._progress.update(kwargs)
+
+    def get_progress(self) -> Dict[str, Any]:
+        with self._progress_lock:
+            return dict(self._progress)
 
     def _tools_dir(self) -> str:
         path = os.path.join(self.mgr.modules_dir, "tools_tools")
@@ -682,14 +703,43 @@ class ModuleStoreManager:
             return os.path.isfile(os.path.join(tools_dir, "pandoc.exe")) or bool(shutil.which("pandoc"))
         return True
 
-    def _download_file(self, url: str, dest_path: str, timeout: int = 120) -> None:
+    def _download_file(self, url: str, dest_path: str, timeout: int = 120, label: str = "") -> None:
         req = urllib.request.Request(url, headers={"User-Agent": f"ModuBox/{APP_VERSION}"})
+        start_ts = time.time()
+        last_update = 0.0
+        downloaded = 0
         with urllib.request.urlopen(req, timeout=timeout) as resp, open(dest_path, "wb") as out_f:
+            total_hdr = resp.headers.get("Content-Length")
+            total_bytes = int(total_hdr) if total_hdr and total_hdr.isdigit() else 0
+            if label:
+                self._set_progress(
+                    active=True,
+                    stage=label,
+                    percent=0 if total_bytes > 0 else -1,
+                    downloaded_mb=0.0,
+                    total_mb=round(total_bytes / (1024 * 1024), 1) if total_bytes > 0 else 0.0,
+                    speed_mbps=0.0,
+                )
             while True:
                 chunk = resp.read(65536)
                 if not chunk:
                     break
                 out_f.write(chunk)
+                downloaded += len(chunk)
+                now = time.time()
+                if label and (now - last_update >= 0.15 or (total_bytes and downloaded >= total_bytes)):
+                    elapsed = max(now - start_ts, 0.05)
+                    speed = (downloaded / (1024 * 1024)) / elapsed
+                    pct = int(min(100, (downloaded * 100) / total_bytes)) if total_bytes > 0 else -1
+                    self._set_progress(
+                        active=True,
+                        stage=label,
+                        percent=pct,
+                        downloaded_mb=round(downloaded / (1024 * 1024), 1),
+                        total_mb=round(total_bytes / (1024 * 1024), 1) if total_bytes > 0 else 0.0,
+                        speed_mbps=round(speed, 2),
+                    )
+                    last_update = now
 
     def _ensure_repo_zip(self, force_refresh: bool = False) -> str:
         now = time.time()
@@ -700,7 +750,7 @@ class ModuleStoreManager:
         ):
             return self._cache_zip_path
         tmp_dl = self._cache_zip_path + ".tmp"
-        self._download_file(self.REPO_ZIP_URL, tmp_dl, timeout=60)
+        self._download_file(self.REPO_ZIP_URL, tmp_dl, timeout=60, label="GitHub modül paketi indiriliyor...")
         os.replace(tmp_dl, self._cache_zip_path)
         self._cache_ts = now
         return self._cache_zip_path
@@ -713,14 +763,15 @@ class ModuleStoreManager:
         if dep_key == "yt-dlp":
             dest = os.path.join(tools_dir, "yt-dlp_x86.exe")
             tmp_exe = dest + ".tmp"
-            self._download_file(self.YTDLP_URL, tmp_exe, timeout=120)
+            self._download_file(self.YTDLP_URL, tmp_exe, timeout=120, label="yt-dlp indiriliyor...")
             os.replace(tmp_exe, dest)
             return
 
         if dep_key == "ffmpeg":
             tmp_zip = os.path.join(tempfile.gettempdir(), "modubox_ffmpeg.zip")
             try:
-                self._download_file(self.FFMPEG_ZIP_URL, tmp_zip, timeout=300)
+                self._download_file(self.FFMPEG_ZIP_URL, tmp_zip, timeout=300, label="FFmpeg & FFplay indiriliyor...")
+                self._set_progress(stage="FFmpeg arşivden çıkarılıyor...", percent=100)
                 with zipfile.ZipFile(tmp_zip, "r") as zf:
                     for member in zf.namelist():
                         base = os.path.basename(member).lower()
@@ -734,6 +785,7 @@ class ModuleStoreManager:
             return
 
         if dep_key == "pandoc":
+            self._set_progress(active=True, stage="Pandoc sürümü sorgulanıyor...", percent=-1, downloaded_mb=0.0, total_mb=0.0, speed_mbps=0.0)
             req = urllib.request.Request(
                 self.PANDOC_API_URL,
                 headers={
@@ -754,7 +806,8 @@ class ModuleStoreManager:
 
             tmp_zip = os.path.join(tempfile.gettempdir(), "modubox_pandoc.zip")
             try:
-                self._download_file(zip_url, tmp_zip, timeout=180)
+                self._download_file(zip_url, tmp_zip, timeout=180, label="Pandoc indiriliyor...")
+                self._set_progress(stage="Pandoc arşivden çıkarılıyor...", percent=100)
                 with zipfile.ZipFile(tmp_zip, "r") as zf:
                     for member in zf.namelist():
                         if os.path.basename(member).lower() == "pandoc.exe":
@@ -833,7 +886,9 @@ class ModuleStoreManager:
     def install_module(self, module_id: str) -> Dict[str, Any]:
         try:
             with self._lock:
+                self._set_progress(active=True, stage=f"'{module_id}' hazırlanıyor...", percent=0, downloaded_mb=0.0, total_mb=0.0, speed_mbps=0.0)
                 zip_path = self._ensure_repo_zip(force_refresh=False)
+                self._set_progress(stage=f"'{module_id}' dosyaları çıkarılıyor...", percent=100)
                 ok = self._extract_module_from_zip(zip_path, module_id)
                 if not ok:
                     return {"success": False, "error": f"'{module_id}' modülü GitHub deposunda bulunamadı."}
@@ -845,6 +900,8 @@ class ModuleStoreManager:
                 return {"success": True, "modules": modules, "installed_id": module_id}
         except Exception as e:
             return {"success": False, "error": f"Kurulum hatası: {str(e)}"}
+        finally:
+            self._set_progress(active=False, stage="", percent=0, downloaded_mb=0.0, total_mb=0.0, speed_mbps=0.0)
 
     def install_all(self) -> Dict[str, Any]:
         cat_res = self.get_catalog(force_refresh=True)
@@ -852,6 +909,7 @@ class ModuleStoreManager:
             return cat_res
         try:
             with self._lock:
+                self._set_progress(active=True, stage="Tüm modüller kuruluyor...", percent=0, downloaded_mb=0.0, total_mb=0.0, speed_mbps=0.0)
                 zip_path = self._ensure_repo_zip(force_refresh=False)
                 needed_deps = set()
                 for item in cat_res.get("catalog", []):
@@ -867,6 +925,8 @@ class ModuleStoreManager:
                 return {"success": True, "modules": modules}
         except Exception as e:
             return {"success": False, "error": f"Toplu kurulum hatası: {str(e)}"}
+        finally:
+            self._set_progress(active=False, stage="", percent=0, downloaded_mb=0.0, total_mb=0.0, speed_mbps=0.0)
 
     def uninstall_module(self, module_id: str) -> Dict[str, Any]:
         try:

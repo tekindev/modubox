@@ -596,6 +596,16 @@
               Modül listesi yüklenmeye hazır.
             </div>
 
+            <div class="store-progress-wrap" id="store-progress-wrap" style="display: none;" aria-live="polite">
+              <div class="store-progress-meta">
+                <span id="store-progress-stage">İndiriliyor...</span>
+                <span id="store-progress-stats">0%</span>
+              </div>
+              <div class="store-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="store-progress-bar">
+                <div class="store-progress-fill" id="store-progress-fill" style="width: 0%;"></div>
+              </div>
+            </div>
+
             <div class="store-catalog-list" id="store-catalog-list"></div>
           </section>
         </div>
