@@ -610,6 +610,9 @@ class UpdateManager:
             "    timeout /t 1 /nobreak >nul\r\n"
             "    goto retry\r\n"
             ")\r\n"
+            "set _MEIPASS=\r\n"
+            "set _MEIPASS2=\r\n"
+            "set PYINSTALLER_RESET_ENVIRONMENT=1\r\n"
             f'start "" "{target_exe}"\r\n'
             ':fail\r\n'
             'del "%~f0"\r\n'
@@ -618,8 +621,13 @@ class UpdateManager:
             with open(bat_path, "w", encoding="utf-8") as bf:
                 bf.write(bat_content)
 
+            clean_env = os.environ.copy()
+            clean_env.pop("_MEIPASS", None)
+            clean_env.pop("_MEIPASS2", None)
+            clean_env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+
             creation_flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-            subprocess.Popen(["cmd", "/c", bat_path], creationflags=creation_flags)
+            subprocess.Popen(["cmd", "/c", bat_path], creationflags=creation_flags, env=clean_env)
             threading.Timer(0.4, lambda: os._exit(0)).start()
             return {"success": True, "restarting": True}
         except Exception as e:
