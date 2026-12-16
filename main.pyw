@@ -19,7 +19,7 @@ import importlib.util
 from typing import Dict, Any, List, Optional, Tuple
 import webview
 
-APP_VERSION = "1.0.1"
+APP_VERSION = "1.0.2"
 GITHUB_REPO = "tekindev/modubox"
 
 # Türkçe karakter duyarlı sıralama tablosu
