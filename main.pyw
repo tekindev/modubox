@@ -39,6 +39,7 @@ class SettingsManager:
 
     DEFAULT_SETTINGS = {
         "theme": "dark",
+        "language": "tr",
         "sort_by": "usage",
         "modules_dir": "modules",
         "usage_stats": {},

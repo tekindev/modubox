@@ -1869,3 +1869,21 @@ html, body {
   margin-bottom: 20px;
   line-height: 1.5;
 }
+
+.settings-select {
+  width: 100%;
+  max-width: 320px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-secondary);
+  color: var(--text-header);
+  font-size: 14px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.settings-select:focus {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}

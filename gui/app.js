@@ -197,11 +197,13 @@
         btn.setAttribute("data-index", idx);
 
         const iconHtml = mod.icon ? `<span class="tool-item-icon" aria-hidden="true">${mod.icon}</span>` : "";
+        const modName = window.I18N ? window.I18N.getModuleName(mod) : mod.name;
+        const modDesc = window.I18N ? window.I18N.getModuleDesc(mod) : (mod.description || "");
         btn.innerHTML = `
           ${iconHtml}
           <div class="tool-item-info">
-            <span class="tool-item-name">${escapeHtml(mod.name)}</span>
-            <span class="tool-item-desc">${escapeHtml(mod.description || "")}</span>
+            <span class="tool-item-name">${escapeHtml(modName)}</span>
+            <span class="tool-item-desc">${escapeHtml(modDesc)}</span>
           </div>
         `;
 
@@ -333,6 +335,7 @@
       if (settings) {
         AppState.settings = settings;
         applyTheme(settings.theme || "dark");
+        applyLanguage(settings.language || "tr");
         syncSettingsUI(settings);
       }
     } catch (err) {
@@ -367,6 +370,36 @@
       announce(`Tema ${theme === "dark" ? "koyu" : "açık"} olarak ayarlandı.`);
     } catch (err) {
       showToast("Tema kaydedilemedi: " + err, "error");
+    }
+  }
+
+  function applyLanguage(lang) {
+    const activeLang = window.I18N ? window.I18N.setLanguage(lang) : (lang || "tr");
+    AppState.settings.language = activeLang;
+    const langSelect = document.getElementById("language-select");
+    if (langSelect) {
+      langSelect.value = activeLang;
+    }
+    if (AppState.isReady) {
+      renderToolList("tools");
+      if (AppState.modulesByTab.tools.length === 0) {
+        renderEmptyModulesState();
+      }
+      if (storeCatalogLoaded) {
+        loadStoreCatalog(false);
+      }
+    }
+  }
+
+  async function saveLanguage(lang) {
+    applyLanguage(lang);
+    try {
+      await window.pywebview.api.save_settings({ language: lang });
+      const langLabel = window.I18N?.LANGUAGES.find((l) => l.code === lang)?.label || lang;
+      const msg = window.I18N ? window.I18N.t("toast.lang_changed", { lang: langLabel }) : `Dil: ${langLabel}`;
+      showToast(msg, "info");
+    } catch (err) {
+      showToast("Dil kaydedilemedi: " + err, "error");
     }
   }
 
@@ -561,6 +594,11 @@
     const btnStoreInstallAll = document.getElementById("btn-store-install-all");
     if (btnStoreInstallAll) {
       btnStoreInstallAll.addEventListener("click", () => installAllStoreModules());
+    }
+
+    const langSelect = document.getElementById("language-select");
+    if (langSelect) {
+      langSelect.addEventListener("change", (e) => saveLanguage(e.target.value));
     }
 
     // Tema Kartları
@@ -866,12 +904,13 @@
   function renderEmptyModulesState() {
     const container = document.getElementById("module-container");
     if (!container) return;
+    const trFn = window.I18N ? window.I18N.t : (k) => k;
     container.innerHTML = `
       <div class="empty-modules-state">
-        <h2>ModuBox'a Hoş Geldiniz</h2>
-        <p>Henüz kurulu bir araç modülü bulunmuyor. GitHub üzerinden dilediğiniz modülleri ve gerekli araçları (FFmpeg, yt-dlp, Pandoc) tek tıkla kurabilirsiniz.</p>
+        <h2>${escapeHtml(trFn("empty.title"))}</h2>
+        <p>${escapeHtml(trFn("empty.desc"))}</p>
         <button type="button" class="btn btn-primary" id="btn-empty-open-store">
-          + Modül Yükle'yi Aç
+          ${escapeHtml(trFn("empty.btn"))}
         </button>
       </div>
     `;
@@ -927,6 +966,7 @@
     const listEl = document.getElementById("store-catalog-list");
     if (!listEl) return;
     listEl.innerHTML = "";
+    const trFn = window.I18N ? window.I18N.t : (k) => k;
 
     catalog.forEach((item) => {
       const card = document.createElement("div");
@@ -938,19 +978,19 @@
       const titleRow = document.createElement("div");
       titleRow.className = "store-card-title-row";
       const titleText = document.createElement("span");
-      titleText.textContent = item.name;
+      titleText.textContent = window.I18N ? window.I18N.getModuleName(item) : item.name;
       titleRow.appendChild(titleText);
 
       if (item.installed) {
         const instBadge = document.createElement("span");
         instBadge.className = "store-dep-badge ready";
-        instBadge.textContent = "Kurulu";
+        instBadge.textContent = trFn("store.installed");
         titleRow.appendChild(instBadge);
       }
 
       const desc = document.createElement("p");
       desc.className = "store-card-desc";
-      desc.textContent = item.description || "";
+      desc.textContent = window.I18N ? window.I18N.getModuleDesc(item) : (item.description || "");
 
       info.appendChild(titleRow);
       info.appendChild(desc);
@@ -961,7 +1001,7 @@
         item.deps.forEach((dep) => {
           const badge = document.createElement("span");
           badge.className = "store-dep-badge" + (dep.installed ? " ready" : "");
-          badge.textContent = dep.installed ? `${dep.label} ✓` : `${dep.label} (otomatik kurulur)`;
+          badge.textContent = dep.installed ? `${dep.label} ✓` : trFn("store.auto_dep", { label: dep.label });
           depsRow.appendChild(badge);
         });
         info.appendChild(depsRow);
@@ -973,7 +1013,7 @@
       const actionBtn = document.createElement("button");
       actionBtn.type = "button";
       actionBtn.className = item.installed ? "btn btn-sm btn-secondary" : "btn btn-sm btn-primary";
-      actionBtn.textContent = item.installed ? "Güncelle" : "Yükle";
+      actionBtn.textContent = item.installed ? trFn("store.update") : trFn("store.install");
       actionBtn.addEventListener("click", () => installStoreModule(item.id, actionBtn));
       actions.appendChild(actionBtn);
 
@@ -981,7 +1021,7 @@
         const removeBtn = document.createElement("button");
         removeBtn.type = "button";
         removeBtn.className = "btn btn-sm btn-secondary";
-        removeBtn.textContent = "Kaldır";
+        removeBtn.textContent = trFn("store.remove");
         removeBtn.addEventListener("click", () => uninstallStoreModule(item.id, removeBtn));
         actions.appendChild(removeBtn);
       }
@@ -1317,6 +1357,8 @@
     announce: announce,
     openSettings: openSettingsModal,
     closeSettings: closeSettingsModal,
+    t: (key, params) => (window.I18N ? window.I18N.t(key, params) : key),
+    getLanguage: () => (window.I18N ? window.I18N.getLanguage() : "tr"),
     getActiveModuleId: (tabId = null) => AppState.activeModuleId[tabId || AppState.activeTabId],
     pasteClipboard: () => {
       const activeId = AppState.activeModuleId[AppState.activeTabId];

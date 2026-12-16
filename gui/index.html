@@ -33,7 +33,7 @@
           data-tab="tools"
           title="Araçlar Sayfası (Ctrl+1)"
         >
-          <span class="chrome-tab-title">Araçlar</span>
+          <span class="chrome-tab-title" data-i18n="tab.tools">Araçlar</span>
           <span class="chrome-tab-shortcut">Ctrl+1</span>
         </button>
       </nav>
@@ -41,7 +41,7 @@
       <div class="topbar-actions">
         <div class="topbar-status" id="connection-status" aria-label="Bağlantı Durumu">
           <span class="status-indicator online" aria-hidden="true"></span>
-          <span class="status-text">Hazır</span>
+          <span class="status-text" data-i18n="status.ready">Hazır</span>
         </div>
       </div>
     </header>
@@ -53,7 +53,7 @@
         <!-- Sol Kenar Çubuğu (Sidebar / Navigasyon) -->
         <nav class="sidebar" role="navigation" aria-label="Araçlar Menüsü">
           <div class="sidebar-section-title" id="tools-category-title">
-            <span>YÜKLÜ ARAÇLAR</span>
+            <span data-i18n="sidebar.loaded_tools">YÜKLÜ ARAÇLAR</span>
             <span class="tools-count-badge" id="tools-count">0</span>
           </div>
 
@@ -73,15 +73,15 @@
             <div class="shortcut-legend">
               <div class="shortcut-item">
                 <span class="shortcut-keys"><kbd>↑</kbd> <kbd>↓</kbd></span>
-                <span class="shortcut-desc">Gezin</span>
+                <span class="shortcut-desc" data-i18n="sidebar.nav_hint">Gezin</span>
               </div>
               <div class="shortcut-item">
                 <span class="shortcut-keys"><kbd>Enter</kbd></span>
-                <span class="shortcut-desc">Aç</span>
+                <span class="shortcut-desc" data-i18n="sidebar.open_hint">Aç</span>
               </div>
               <div class="shortcut-item">
                 <span class="shortcut-keys"><kbd>Tab</kbd></span>
-                <span class="shortcut-desc">Odak</span>
+                <span class="shortcut-desc" data-i18n="sidebar.focus_hint">Odak</span>
               </div>
             </div>
 
@@ -92,14 +92,14 @@
               id="btn-open-store"
               aria-label="Modül Yükle Mağazasını Aç"
             >
-              <span>+ Modül Yükle</span>
+              <span data-i18n="sidebar.install_modules">+ Modül Yükle</span>
             </button>
 
             <!-- Ayarlar Buton Çubuğu -->
             <div class="sidebar-user-bar">
               <div class="user-bar-info">
                 <span class="user-avatar" aria-hidden="true"></span>
-                <span class="user-name">Çalışma Alanı</span>
+                <span class="user-name" data-i18n="sidebar.workspace">Çalışma Alanı</span>
               </div>
               <button 
                 type="button" 
@@ -111,7 +111,7 @@
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
                 </svg>
-                <span>Ayarlar</span>
+                <span data-i18n="sidebar.settings">Ayarlar</span>
               </button>
             </div>
           </footer>
@@ -123,7 +123,7 @@
           <div id="module-container" class="module-container" aria-live="polite">
             <div class="loading-state" id="loading-state">
               <div class="spinner" aria-hidden="true"></div>
-              <p>Araç yükleniyor...</p>
+              <p data-i18n="loading.tool">Araç yükleniyor...</p>
             </div>
           </div>
         </main>
@@ -144,7 +144,7 @@
       <!-- Ayarlar Sol Navigasyon -->
       <div class="settings-sidebar">
         <div class="settings-sidebar-header">
-          <span class="settings-category-title">UYGULAMA AYARLARI</span>
+          <span class="settings-category-title" data-i18n="settings.category">UYGULAMA AYARLARI</span>
         </div>
         <div class="settings-nav-list" role="tablist" aria-orientation="vertical">
           <button 
@@ -157,7 +157,7 @@
             data-target="panel-appearance"
           >
             <span class="settings-tab-icon" aria-hidden="true"></span>
-            <span>Görünüm</span>
+            <span data-i18n="settings.tab.appearance">Görünüm</span>
           </button>
           <button 
             type="button" 
@@ -169,7 +169,7 @@
             data-target="panel-sorting"
           >
             <span class="settings-tab-icon" aria-hidden="true"></span>
-            <span>Sıralama</span>
+            <span data-i18n="settings.tab.sorting">Sıralama</span>
           </button>
           <button 
             type="button" 
@@ -181,7 +181,7 @@
             data-target="panel-shortcuts"
           >
             <span class="settings-tab-icon" aria-hidden="true"></span>
-            <span>Kısayollar & Yardım</span>
+            <span data-i18n="settings.tab.shortcuts">Kısayollar &amp; Yardım</span>
           </button>
           <button 
             type="button" 
@@ -193,7 +193,7 @@
             data-target="panel-advanced"
           >
             <span class="settings-tab-icon" aria-hidden="true"></span>
-            <span>Gelişmiş Ayarlar</span>
+            <span data-i18n="settings.tab.advanced">Gelişmiş Ayarlar</span>
           </button>
           <button 
             type="button" 
@@ -205,7 +205,7 @@
             data-target="panel-updates"
           >
             <span class="settings-tab-icon" aria-hidden="true"></span>
-            <span>Güncellemeler</span>
+            <span data-i18n="settings.tab.updates">Güncellemeler</span>
           </button>
           <button 
             type="button" 
@@ -217,7 +217,7 @@
             data-target="panel-store"
           >
             <span class="settings-tab-icon" aria-hidden="true"></span>
-            <span>Modül Yükle</span>
+            <span data-i18n="settings.tab.store">Modül Yükle</span>
           </button>
         </div>
       </div>
@@ -242,12 +242,12 @@
             aria-labelledby="tab-btn-appearance"
           >
             <div class="settings-panel-header">
-              <h2 class="settings-panel-title" id="settings-main-heading">Görünüm Ayarları</h2>
-              <p class="settings-panel-desc">Arayüz temasını kişisel tercihinize göre ayarlayın. Ayarlar anında kaydedilir.</p>
+              <h2 class="settings-panel-title" id="settings-main-heading" data-i18n="appearance.title">Görünüm Ayarları</h2>
+              <p class="settings-panel-desc" data-i18n="appearance.desc">Arayüz temasını kişisel tercihinize göre ayarlayın. Ayarlar anında kaydedilir.</p>
             </div>
 
             <div class="settings-group">
-              <label class="settings-label">TEMA SEÇİMİ</label>
+              <label class="settings-label" data-i18n="appearance.theme_label">TEMA SEÇİMİ</label>
               <div class="theme-picker-grid" role="radiogroup" aria-label="Tema Seçimi">
                 <!-- Koyu Mod -->
                 <div class="theme-card" id="card-theme-dark" data-theme-val="dark" tabindex="0" role="radio" aria-checked="true">
@@ -256,8 +256,8 @@
                     <div class="theme-swatch-content"></div>
                   </div>
                   <div class="theme-info">
-                    <span class="theme-name">Koyu Mod (Dark)</span>
-                    <span class="theme-sub">Discord koyu gri ve antrasit estetiği</span>
+                    <span class="theme-name" data-i18n="appearance.dark_name">Koyu Mod (Dark)</span>
+                    <span class="theme-sub" data-i18n="appearance.dark_sub">Discord koyu gri ve antrasit estetiği</span>
                   </div>
                 </div>
 
@@ -268,11 +268,23 @@
                     <div class="theme-swatch-content"></div>
                   </div>
                   <div class="theme-info">
-                    <span class="theme-name">Açık Mod (Light)</span>
-                    <span class="theme-sub">Yüksek kontrastlı, aydınlık ve ferah görünüm</span>
+                    <span class="theme-name" data-i18n="appearance.light_name">Açık Mod (Light)</span>
+                    <span class="theme-sub" data-i18n="appearance.light_sub">Yüksek kontrastlı, aydınlık ve ferah görünüm</span>
                   </div>
                 </div>
               </div>
+            </div>
+
+            <div class="settings-group" style="margin-top: 24px;">
+              <label for="language-select" class="settings-label" data-i18n="appearance.lang_label">UYGULAMA DİLİ</label>
+              <select id="language-select" class="settings-select" aria-label="Uygulama Dili">
+                <option value="tr">Türkçe</option>
+                <option value="en">English</option>
+                <option value="de">Deutsch</option>
+                <option value="fr">Français</option>
+                <option value="es">Español</option>
+              </select>
+              <span class="settings-field-hint" data-i18n="appearance.lang_hint">Seçilen dil anında uygulanır ve ayarlarınıza kaydedilir.</span>
             </div>
           </section>
 
@@ -518,12 +530,12 @@
             aria-labelledby="tab-btn-updates"
           >
             <div class="settings-panel-header">
-              <h2 class="settings-panel-title">Uygulama Güncellemeleri</h2>
-              <p class="settings-panel-desc">GitHub Releases üzerinden yeni ModuBox sürümlerini kontrol edin ve tek tıkla güncelleyin.</p>
+              <h2 class="settings-panel-title" data-i18n="updates.title">Uygulama Güncellemeleri</h2>
+              <p class="settings-panel-desc" data-i18n="updates.desc">GitHub Releases üzerinden yeni ModuBox sürümlerini kontrol edin ve tek tıkla güncelleyin.</p>
             </div>
 
             <div class="settings-group">
-              <label class="settings-label">MEVCUT SÜRÜM & DURUM</label>
+              <label class="settings-label" data-i18n="updates.label">MEVCUT SÜRÜM &amp; DURUM</label>
               <div class="update-card">
                 <div class="update-card-header">
                   <div>
@@ -531,11 +543,11 @@
                       <strong>ModuBox</strong>
                       <span class="brand-badge" id="update-current-version">v1.0.0</span>
                     </div>
-                    <p class="settings-subtext" id="update-status-desc" style="margin-top: 6px; margin-bottom: 0;">
+                    <p class="settings-subtext" id="update-status-desc" data-i18n="updates.not_checked" style="margin-top: 6px; margin-bottom: 0;">
                       Henüz kontrol edilmedi.
                     </p>
                   </div>
-                  <button type="button" class="btn btn-primary" id="btn-check-updates">
+                  <button type="button" class="btn btn-primary" id="btn-check-updates" data-i18n="updates.check_btn">
                     Güncellemeleri Denetle
                   </button>
                 </div>
@@ -547,10 +559,10 @@
                   </div>
                   <pre class="update-notes-body" id="update-notes-body"></pre>
                   <div class="update-actions-row">
-                    <button type="button" class="btn btn-primary" id="btn-apply-update" style="display: none;">
+                    <button type="button" class="btn btn-primary" id="btn-apply-update" data-i18n="updates.apply_btn" style="display: none;">
                       Güncelle ve Yeniden Başlat
                     </button>
-                    <a class="btn btn-secondary" id="link-release-page" href="#" target="_blank" rel="noopener noreferrer" style="display: none; text-decoration: none;">
+                    <a class="btn btn-secondary" id="link-release-page" href="#" target="_blank" rel="noopener noreferrer" data-i18n="updates.github_btn" style="display: none; text-decoration: none;">
                       GitHub Sayfasını Aç
                     </a>
                   </div>
@@ -567,20 +579,20 @@
             aria-labelledby="tab-btn-store"
           >
             <div class="settings-panel-header">
-              <h2 class="settings-panel-title">Modül Yükle (GitHub Mağazası)</h2>
-              <p class="settings-panel-desc">İhtiyacınız olan araçları GitHub üzerinden tek tıkla indirin. Gerekli harici araçlar (FFmpeg, yt-dlp, Pandoc) otomatik olarak kurulur.</p>
+              <h2 class="settings-panel-title" data-i18n="store.title">Modül Yükle (GitHub Mağazası)</h2>
+              <p class="settings-panel-desc" data-i18n="store.desc">İhtiyacınız olan araçları GitHub üzerinden tek tıkla indirin. Gerekli harici araçlar (FFmpeg, yt-dlp, Pandoc) otomatik olarak kurulur.</p>
             </div>
 
             <div class="store-toolbar">
-              <button type="button" class="btn btn-primary" id="btn-store-install-all">
+              <button type="button" class="btn btn-primary" id="btn-store-install-all" data-i18n="store.install_all">
                 Tüm Modülleri &amp; Araçları Kur
               </button>
-              <button type="button" class="btn btn-secondary" id="btn-store-refresh">
+              <button type="button" class="btn btn-secondary" id="btn-store-refresh" data-i18n="store.refresh">
                 Listeyi Yenile
               </button>
             </div>
 
-            <div class="store-status-line" id="store-status-line">
+            <div class="store-status-line" id="store-status-line" data-i18n="store.ready">
               Modül listesi yüklenmeye hazır.
             </div>
 
@@ -594,6 +606,7 @@
   <!-- Toast Bildirim Konteyneri -->
   <div id="toast-container" class="toast-container" role="status" aria-live="polite"></div>
 
+  <script src="i18n.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
