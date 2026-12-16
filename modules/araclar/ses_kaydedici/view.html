@@ -1,0 +1,1623 @@
+<div class="module-view ses-kaydedici-view" data-module="ses_kaydedici">
+  <style>
+    .ses-kaydedici-view {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding-bottom: 30px;
+    }
+    
+    /* Mod Seçici Sekmeler */
+    .sk-mode-tabs {
+      display: flex;
+      gap: 8px;
+      background: var(--bg-tertiary);
+      padding: 6px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+    }
+    .sk-mode-tab {
+      flex: 1;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+    .sk-mode-tab:hover {
+      background: var(--bg-hover);
+      color: var(--text-normal);
+    }
+    .sk-mode-tab.active {
+      background: var(--brand);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+    }
+    .sk-mode-tab:focus-visible {
+      outline: 2px solid #ffffff;
+      outline-offset: 2px;
+    }
+
+    /* Üst Ayar Çubuğu */
+    .sk-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-secondary);
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+    }
+    .sk-toolbar-left, .sk-toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .sk-device-select {
+      background: var(--bg-input);
+      color: var(--text-normal);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      font-size: 13px;
+      max-width: 280px;
+      outline: none;
+    }
+    .sk-device-select:focus {
+      border-color: var(--brand);
+    }
+
+    /* VU Metre & Canlı Seviye */
+    .sk-vu-container {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-tertiary);
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+    }
+    .sk-vu-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    .sk-vu-track {
+      width: 100px;
+      height: 10px;
+      background: #111214;
+      border-radius: 5px;
+      overflow: hidden;
+      position: relative;
+    }
+    .sk-vu-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #3ba55c 60%, #faa81a 85%, #ed4245 100%);
+      transition: width 0.08s ease-out;
+      border-radius: 5px;
+    }
+
+    /* Punto Okuma Butonları */
+    .sk-font-ctrl {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-tertiary);
+      padding: 2px 6px;
+      border-radius: var(--radius-sm);
+    }
+    .sk-font-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-normal);
+      font-size: 13px;
+      font-weight: bold;
+      padding: 4px 8px;
+      cursor: pointer;
+      border-radius: var(--radius-sm);
+    }
+    .sk-font-btn:hover {
+      background: var(--bg-hover);
+    }
+
+    /* Mod Panelleri */
+    .sk-panel {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .sk-panel.active {
+      display: flex;
+    }
+
+    /* Normal Kayıt Kartı */
+    .sk-normal-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 32px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 24px;
+      box-shadow: var(--shadow-card);
+    }
+    .sk-timer-display {
+      font-size: 54px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--text-header);
+      letter-spacing: 2px;
+      line-height: 1;
+    }
+    .sk-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 14px;
+      border-radius: var(--radius-full);
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--bg-tertiary);
+      color: var(--text-muted);
+    }
+    .sk-status-pill.recording {
+      background: rgba(237, 66, 69, 0.2);
+      color: var(--status-danger);
+      animation: skPulse 1.5s infinite;
+    }
+    .sk-status-pill.paused {
+      background: rgba(250, 168, 26, 0.2);
+      color: var(--status-warning);
+    }
+    .sk-status-pill.ready {
+      background: rgba(59, 165, 92, 0.2);
+      color: var(--status-online);
+    }
+    @keyframes skPulse {
+      0% { opacity: 1; }
+      50% { opacity: 0.5; }
+      100% { opacity: 1; }
+    }
+
+    .sk-record-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .btn-record-main {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: none;
+      background: var(--status-danger);
+      color: #ffffff;
+      font-size: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(237, 66, 69, 0.4);
+      transition: transform 0.15s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn-record-main:hover {
+      transform: scale(1.05);
+      background: #c03537;
+      box-shadow: 0 6px 20px rgba(237, 66, 69, 0.6);
+    }
+    .btn-record-main:focus-visible {
+      outline: 3px solid #ffffff;
+      outline-offset: 3px;
+    }
+    .btn-record-main.is-recording {
+      background: #faa81a;
+      box-shadow: 0 4px 16px rgba(250, 168, 26, 0.4);
+    }
+
+    .sk-player-box {
+      width: 100%;
+      max-width: 600px;
+      background: var(--bg-tertiary);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      border: 1px solid var(--border-subtle);
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .sk-player-box.has-audio {
+      display: flex;
+    }
+    .sk-player-box audio {
+      width: 100%;
+      outline: none;
+    }
+
+    /* Klasör Kaydı (Seslendirmen Proje Modu) */
+    .sk-folder-header {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .sk-folder-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .sk-project-input-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 250px;
+    }
+    .sk-project-input-group label {
+      font-weight: 600;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    .sk-input-text {
+      background: var(--bg-input);
+      color: var(--text-normal);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 7px 12px;
+      font-size: 13px;
+      width: 100%;
+      outline: none;
+    }
+    .sk-input-text:focus {
+      border-color: var(--brand);
+    }
+
+    /* Toplu Metin Bölme Açılır Kutusu */
+    .sk-script-splitter {
+      background: var(--bg-tertiary);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      padding: 12px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .sk-script-splitter.open {
+      display: flex;
+    }
+
+    /* Yapı (Take) Kartları Listesi */
+    .sk-takes-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .sk-take-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      position: relative;
+    }
+    .sk-take-card.active-recording {
+      border-color: var(--status-danger);
+      box-shadow: 0 0 0 2px rgba(237, 66, 69, 0.25);
+    }
+    .sk-take-card.approved {
+      border-color: rgba(59, 165, 92, 0.4);
+    }
+    .sk-take-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .sk-take-title-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sk-take-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-header);
+    }
+    .sk-take-status {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+      background: var(--bg-tertiary);
+      color: var(--text-muted);
+    }
+    .sk-take-status.has-audio {
+      background: rgba(88, 101, 242, 0.2);
+      color: var(--brand);
+    }
+    .sk-take-status.approved {
+      background: rgba(59, 165, 92, 0.2);
+      color: var(--status-online);
+    }
+
+    /* Metin Alanı (Teleprompter / Seslendirme) */
+    .sk-take-textarea {
+      width: 100%;
+      background: var(--bg-input);
+      color: var(--text-normal);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      font-family: var(--font-main);
+      font-size: var(--script-font-size, 16px);
+      line-height: 1.6;
+      resize: vertical;
+      min-height: 90px;
+      outline: none;
+      transition: font-size 0.15s ease;
+    }
+    .sk-take-textarea:focus {
+      border-color: var(--brand);
+    }
+
+    .sk-take-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--bg-tertiary);
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+    }
+    .sk-take-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .sk-take-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sk-take-timer {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--text-normal);
+      min-width: 45px;
+    }
+
+    .sk-take-audio-player {
+      max-width: 280px;
+      height: 32px;
+      outline: none;
+    }
+
+    /* Yeni Yapı Ekle & Klasör Kaydet Çubuğu */
+    .sk-folder-bottom-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--bg-secondary);
+      padding: 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      position: sticky;
+      bottom: 0;
+      z-index: 10;
+      box-shadow: 0 -4px 16px rgba(0,0,0,0.25);
+    }
+
+    /* Kısayol Yardım Modal */
+    .sk-shortcuts-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .sk-shortcuts-modal.open {
+      display: flex;
+    }
+    .sk-shortcuts-content {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      max-width: 540px;
+      width: 100%;
+      box-shadow: var(--shadow-elevation);
+    }
+    .sk-shortcuts-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+    }
+    .sk-shortcuts-table th, .sk-shortcuts-table td {
+      padding: 8px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 13px;
+    }
+    .sk-kbd {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 3px 7px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+    }
+  </style>
+
+  <!-- Modül Başlığı ve İşlemleri -->
+  <div class="module-header">
+    <div class="module-title-group">
+      <span class="module-icon-badge" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/>
+          <path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/>
+        </svg>
+      </span>
+      <div>
+        <h2 class="module-title" id="sk-heading">Ses Kaydedici & Seslendirme</h2>
+        <p class="module-subtitle">Erişilebilir tekil ses kaydı ve metin-ses eşleştirmeli klasör stüdyosu</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn btn-secondary" id="btn-sk-shortcuts" aria-label="Klavye Kısayolları ve Erişilebilirlik Bilgisi">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 5H4c-1.1 0-1.99.9-1.99 2L2 17c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-9 3h2v2h-2V8zm0 3h2v2h-2v-2zM8 8h2v2H8V8zm0 3h2v2H8v-2zm-1 2H5v-2h2v2zm0-3H5V8h2v2zm9 7H8v-2h8v2zm0-4h-2v-2h2v2zm0-3h-2V8h2v2zm3 3h-2v-2h2v2zm0-3h-2V8h2v2z"/></svg>
+        <span>Kısayollar</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Ekran Okuyucu Canlı Duyuru Alanı -->
+  <div id="sk-sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Mod Seçim Sekmeleri -->
+  <nav class="sk-mode-tabs" role="tablist" aria-label="Kayıt Modu Seçimi">
+    <button type="button" class="sk-mode-tab active" id="tab-btn-normal" role="tab" aria-selected="true" aria-controls="panel-normal">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c1.1 0 2 .9 2 2v6c0 1.1-.9 2-2 2s-2-.9-2-2V4c0-1.1.9-2 2-2zm0 14c2.76 0 5-2.24 5-5h2c0 3.53-2.61 6.43-6 6.92V22h-2v-3.08c-3.39-.49-6-3.39-6-6.92h2c0 2.76 2.24 5 5 5z"/></svg>
+      <span>Normal Kayıt</span>
+    </button>
+    <button type="button" class="sk-mode-tab" id="tab-btn-folder" role="tab" aria-selected="false" aria-controls="panel-folder">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>
+      <span>Klasör Kaydı (Seslendirmen Modu)</span>
+    </button>
+  </nav>
+
+  <!-- Üst Araç Çubuğu: Mikrofon, Canlı Seviye (VU Metre), Metin Boyutu -->
+  <div class="sk-toolbar" role="toolbar" aria-label="Ses Giriş ve Görüntüleme Ayarları">
+    <div class="sk-toolbar-left">
+      <label for="sk-mic-select" class="form-label" style="margin:0; font-size:13px; font-weight:600;">Mikrofon:</label>
+      <select id="sk-mic-select" class="sk-device-select" aria-label="Kayıt Mikrofonu Seçin">
+        <option value="">Varsayılan Mikrofon Yükleniyor...</option>
+      </select>
+      <button type="button" class="btn btn-secondary" id="btn-refresh-mics" title="Mikrofonları Yenile" aria-label="Mikrofon Listesini Yenile" style="padding:6px 8px;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+      </button>
+    </div>
+
+    <div class="sk-toolbar-right">
+      <!-- Canlı VU Metre -->
+      <div class="sk-vu-container" aria-label="Ses Giriş Seviyesi Göstergesi">
+        <span class="sk-vu-label" id="sk-vu-text">Giriş: 0%</span>
+        <div class="sk-vu-track" aria-hidden="true">
+          <div class="sk-vu-bar" id="sk-vu-bar"></div>
+        </div>
+      </div>
+
+      <!-- Okuma Yazı Boyutu (Seslendirmenler İçin) -->
+      <div class="sk-font-ctrl" role="group" aria-label="Metin Okuma Punto Boyutu">
+        <button type="button" class="sk-font-btn" id="btn-font-dec" title="Yazıyı Küçült" aria-label="Okuma Metni Boyutunu Küçült">A-</button>
+        <span id="sk-font-size-label" style="font-size:12px; font-weight:600; padding:0 4px;">16px</span>
+        <button type="button" class="sk-font-btn" id="btn-font-inc" title="Yazıyı Büyüt" aria-label="Okuma Metni Boyutunu Büyüt">A+</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MOD 1: NORMAL KAYIT PANELİ                                               -->
+  <!-- ========================================================================= -->
+  <section class="sk-panel active" id="panel-normal" role="tabpanel" aria-labelledby="tab-btn-normal">
+    <div class="sk-normal-card">
+      <div class="sk-status-pill ready" id="normal-status-badge">
+        <span class="status-dot"></span>
+        <span id="normal-status-text">Kayıt Almaya Hazır</span>
+      </div>
+
+      <div class="sk-timer-display" id="normal-timer" aria-live="off">00:00</div>
+
+      <!-- Ana Butonlar -->
+      <div class="sk-record-controls">
+        <button type="button" class="btn btn-secondary" id="btn-normal-pause" aria-label="Kaydı Duraklat veya Sürdür" style="display:none;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+          <span id="normal-pause-label">Duraklat</span>
+        </button>
+
+        <button type="button" class="btn-record-main" id="btn-normal-record" aria-label="Kaydı Başlat" title="Kaydı Başlat (Boşluk Tuşu)">
+          <svg id="normal-rec-icon" width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="12" cy="12" r="9"/>
+          </svg>
+        </button>
+
+        <button type="button" class="btn btn-danger" id="btn-normal-stop" aria-label="Kaydı Bitir" style="display:none;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h12v12H6z"/></svg>
+          <span>Kaydı Bitir</span>
+        </button>
+      </div>
+
+      <!-- Oynatıcı & Dışa Aktar -->
+      <div class="sk-player-box" id="normal-player-box">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-weight:600; font-size:14px; color:var(--text-header);">Kaydedilen Ses</span>
+          <span id="normal-audio-duration" style="font-size:13px; color:var(--text-muted); font-family:var(--font-mono);">00:00</span>
+        </div>
+        <audio id="normal-audio-elem" controls aria-label="Kaydedilen Sesi Dinle"></audio>
+
+        <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:6px;">
+          <button type="button" class="btn btn-primary" id="btn-normal-save" aria-label="Ses Kaydını Bilgisayara Kaydet (MP3)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z"/></svg>
+            <span>Bilgisayara Kaydet (.mp3)</span>
+          </button>
+          <button type="button" class="btn btn-secondary" id="btn-normal-reset" aria-label="Yeni Kayıt Al ve Sıfırla">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg>
+            <span>Yeni Kayıt Al</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================= -->
+  <!-- MOD 2: KLASÖR KAYDI (SESLENDİRMEN PROJE MODU)                             -->
+  <!-- ========================================================================= -->
+  <section class="sk-panel" id="panel-folder" role="tabpanel" aria-labelledby="tab-btn-folder">
+    <!-- Proje & Hedef Klasör Başlığı -->
+    <div class="sk-folder-header">
+      <div class="sk-folder-top-row">
+        <div class="sk-project-input-group">
+          <label for="sk-project-name">Proje Adı:</label>
+          <input type="text" id="sk-project-name" class="sk-input-text" value="Seslendirme_Kayitlari" aria-label="Proje veya Oturum Klasörü Adı">
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary" id="btn-toggle-splitter" aria-expanded="false" aria-controls="sk-script-splitter">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+            <span>Metni Otomatik Böl</span>
+          </button>
+          <button type="button" class="btn btn-brand" id="btn-add-take-top" aria-label="Yeni Yapı (Take) Ekle">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+            <span>+ Yeni Yapı Ekle</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Uzun Metni Yapılara Otomatik Bölme Kutusu -->
+      <div class="sk-script-splitter" id="sk-script-splitter">
+        <label for="sk-splitter-text" class="form-label" style="font-weight:600; font-size:13px; margin:0;">
+          Tüm senaryoyu veya metni buraya yapıştırın (Her paragraf ayrı bir kayıt yapısı olacaktır):
+        </label>
+        <textarea id="sk-splitter-text" class="text-area-main" rows="4" placeholder="Metninizi buraya yapıştırın..."></textarea>
+        <div style="display:flex; gap:8px; justify-content:flex-end;">
+          <button type="button" class="btn btn-secondary" id="btn-cancel-splitter">İptal</button>
+          <button type="button" class="btn btn-primary" id="btn-apply-splitter">Yapılara Ayır ve Ekle</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Yapıların (Takes) Dinamik Listesi -->
+    <div class="sk-takes-list" id="sk-takes-container" role="feed" aria-label="Seslendirme Parçaları ve Metinleri Listesi">
+      <!-- Dinamik olarak doldurulur -->
+    </div>
+
+    <!-- Alt Çubuk: Yeni Yapı Ekle & Klasörü Kaydet -->
+    <div class="sk-folder-bottom-bar">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <button type="button" class="btn btn-secondary" id="btn-add-take-bottom" aria-label="Yeni Yapı Ekle">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+          <span>Yeni Yapı Ekle (Ctrl+Shift+N)</span>
+        </button>
+        <span id="sk-takes-summary" style="font-size:13px; color:var(--text-muted);">Toplam: 1 yapı</span>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:10px;">
+        <button type="button" class="btn btn-primary" id="btn-export-folder" aria-label="Tüm Yapıları Klasör Olarak Bilgisayara Kaydet (Ctrl+S)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>
+          <span>Klasörü Bilgisayara Kaydet</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================= -->
+  <!-- KISAYOLLAR & ERİŞİLEBİLİRLİK MODAL                                       -->
+  <!-- ========================================================================= -->
+  <div class="sk-shortcuts-modal" id="sk-shortcuts-modal" role="dialog" aria-modal="true" aria-labelledby="sk-modal-title">
+    <div class="sk-shortcuts-content">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 id="sk-modal-title" style="font-size:18px; color:var(--text-header); margin:0;">Klavye Kısayolları ve Erişilebilirlik</h3>
+        <button type="button" class="btn btn-secondary" id="btn-close-shortcuts" aria-label="Kısayollar Penceresini Kapat" style="padding:4px 8px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </div>
+
+      <table class="sk-shortcuts-table">
+        <thead>
+          <tr>
+            <th>Kısayol</th>
+            <th>İşlem</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><kbd class="sk-kbd">Boşluk (Space)</kbd></td>
+            <td>Aktif kaydı Başlat / Duraklat</td>
+          </tr>
+          <tr>
+            <td><kbd class="sk-kbd">Ctrl + Enter</kbd></td>
+            <td>Aktif kaydı Bitir ve Dinlemeye Hazırla</td>
+          </tr>
+          <tr>
+            <td><kbd class="sk-kbd">Ctrl + Shift + N</kbd></td>
+            <td>Klasör modunda Yeni Yapı (Take) Ekle</td>
+          </tr>
+          <tr>
+            <td><kbd class="sk-kbd">Ctrl + S</kbd></td>
+            <td>Klasörü veya Tekil Kaydı Bilgisayara Kaydet</td>
+          </tr>
+          <tr>
+            <td><kbd class="sk-kbd">Ctrl + P</kbd></td>
+            <td>Son kaydedilen sesi Dinle / Durdur</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p style="font-size:12px; color:var(--text-muted); margin:0;">
+        <strong>İpucu:</strong> Ekran okuyucu kullanıyorsanız, durum değişiklikleri (kayıt başladı, durdu, tamamlandı) sesli anons edilir. Metin kutuları büyük punto ile teleprompter gibi rahatça okunabilir.
+      </p>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    "use strict";
+
+    const MODULE_ID = "ses_kaydedici";
+
+    async function apiCall(action, params = {}) {
+      if (!window.App || !window.App.callAction) {
+        throw new Error("Alet Çantası köprüsü hazır değil.");
+      }
+      const res = await window.App.callAction(MODULE_ID, action, params);
+      if (res && typeof res === "object" && res.data !== undefined) {
+        return res.data;
+      }
+      return res || {};
+    }
+    let currentMode = "normal"; // "normal" | "folder"
+    let currentFontSize = 16;   // px
+    let activeRecordingTarget = null; // null | "normal" | "take_1", vb.
+    let isRecording = false;
+    let isPaused = false;
+    let statusPollInterval = null;
+
+    // Normal Kayıt Durumu
+    let normalAudioData = null;
+
+    // Klasör Kaydı Yapıları (Takes)
+    // Her öğe: { id: "take_1", index: 1, text: "", audio: null, isApproved: false }
+    let folderTakes = [
+      { id: "take_1", index: 1, text: "", audio: null, isApproved: false }
+    ];
+    let takeCounter = 1;
+
+    // DOM Elemanları
+    const announcer = document.getElementById("sk-sr-announcer");
+    const micSelect = document.getElementById("sk-mic-select");
+    const btnRefreshMics = document.getElementById("btn-refresh-mics");
+    const vuBar = document.getElementById("sk-vu-bar");
+    const vuText = document.getElementById("sk-vu-text");
+
+    const tabBtnNormal = document.getElementById("tab-btn-normal");
+    const tabBtnFolder = document.getElementById("tab-btn-folder");
+    const panelNormal = document.getElementById("panel-normal");
+    const panelFolder = document.getElementById("panel-folder");
+
+    // Font boyutu
+    const btnFontDec = document.getElementById("btn-font-dec");
+    const btnFontInc = document.getElementById("btn-font-inc");
+    const fontSizeLabel = document.getElementById("sk-font-size-label");
+
+    // Normal Kayıt DOM
+    const normalTimer = document.getElementById("normal-timer");
+    const normalStatusBadge = document.getElementById("normal-status-badge");
+    const normalStatusText = document.getElementById("normal-status-text");
+    const btnNormalRecord = document.getElementById("btn-normal-record");
+    const btnNormalPause = document.getElementById("btn-normal-pause");
+    const normalPauseLabel = document.getElementById("normal-pause-label");
+    const btnNormalStop = document.getElementById("btn-normal-stop");
+    const normalPlayerBox = document.getElementById("normal-player-box");
+    const normalAudioElem = document.getElementById("normal-audio-elem");
+    const normalAudioDuration = document.getElementById("normal-audio-duration");
+    const btnNormalSave = document.getElementById("btn-normal-save");
+    const btnNormalReset = document.getElementById("btn-normal-reset");
+
+    // Klasör Kaydı DOM
+    const projectNameInput = document.getElementById("sk-project-name");
+    const btnToggleSplitter = document.getElementById("btn-toggle-splitter");
+    const splitterBox = document.getElementById("sk-script-splitter");
+    const splitterText = document.getElementById("sk-splitter-text");
+    const btnCancelSplitter = document.getElementById("btn-cancel-splitter");
+    const btnApplySplitter = document.getElementById("btn-apply-splitter");
+    const btnAddTakeTop = document.getElementById("btn-add-take-top");
+    const btnAddTakeBottom = document.getElementById("btn-add-take-bottom");
+    const takesContainer = document.getElementById("sk-takes-container");
+    const takesSummary = document.getElementById("sk-takes-summary");
+    const btnExportFolder = document.getElementById("btn-export-folder");
+
+    // Modal DOM
+    const btnShortcuts = document.getElementById("btn-sk-shortcuts");
+    const shortcutsModal = document.getElementById("sk-shortcuts-modal");
+    const btnCloseShortcuts = document.getElementById("btn-close-shortcuts");
+
+    // Ekran Okuyucu ve Toast Duyurusu
+    function announce(msg, toastType = null) {
+      if (announcer) {
+        announcer.textContent = "";
+        setTimeout(() => { announcer.textContent = msg; }, 40);
+      }
+      if (window.App && window.App.announce) {
+        window.App.announce(msg);
+      }
+      if (toastType && window.App && window.App.showToast) {
+        window.App.showToast(msg, toastType);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Başlangıç Yüklemesi & Cihazlar
+    // -------------------------------------------------------------------------
+    async function loadInitialData() {
+      try {
+        const res = await apiCall("get_initial_data");
+        if (res && res.devices) {
+          renderDevices(res.devices, res.default_device_id);
+        }
+      } catch (err) {
+        console.error("Cihazlar alınamadı:", err);
+      }
+    }
+
+    function renderDevices(devices, defaultId) {
+      micSelect.innerHTML = "";
+      if (!devices || devices.length === 0) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "Mikrofon Bulunamadı";
+        micSelect.appendChild(opt);
+        return;
+      }
+
+      devices.forEach((dev) => {
+        const opt = document.createElement("option");
+        opt.value = dev.id;
+        opt.textContent = `${dev.name} (${dev.channels}K, ${dev.default_samplerate}Hz)${dev.is_default ? " [Varsayılan]" : ""}`;
+        if (dev.is_default || dev.id === defaultId) {
+          opt.selected = true;
+        }
+        micSelect.appendChild(opt);
+      });
+    }
+
+    btnRefreshMics.addEventListener("click", async () => {
+      try {
+        const res = await apiCall("get_audio_devices");
+        if (res.success && res.devices) {
+          renderDevices(res.devices, res.default_id);
+          announce("Mikrofon listesi güncellendi", "info");
+        }
+      } catch (err) {
+        announce("Mikrofonlar taranamadı: " + err, "error");
+      }
+    });
+
+    // -------------------------------------------------------------------------
+    // Mod Sekmeleri Değişimi
+    // -------------------------------------------------------------------------
+    function switchMode(mode) {
+      if (isRecording) {
+        announce("Kayıt devam ederken mod değiştiremezsiniz. Önce kaydı bitirin.", "warning");
+        return;
+      }
+      currentMode = mode;
+      if (mode === "normal") {
+        tabBtnNormal.classList.add("active");
+        tabBtnNormal.setAttribute("aria-selected", "true");
+        tabBtnFolder.classList.remove("active");
+        tabBtnFolder.setAttribute("aria-selected", "false");
+        panelNormal.classList.add("active");
+        panelFolder.classList.remove("active");
+        announce("Normal Kayıt moduna geçildi");
+      } else {
+        tabBtnFolder.classList.add("active");
+        tabBtnFolder.setAttribute("aria-selected", "true");
+        tabBtnNormal.classList.remove("active");
+        tabBtnNormal.setAttribute("aria-selected", "false");
+        panelFolder.classList.add("active");
+        panelNormal.classList.remove("active");
+        announce("Klasör Kaydı (Seslendirmen Modu) açıldı");
+        renderTakes();
+      }
+    }
+
+    tabBtnNormal.addEventListener("click", () => switchMode("normal"));
+    tabBtnFolder.addEventListener("click", () => switchMode("folder"));
+
+    // -------------------------------------------------------------------------
+    // Okuma Yazı Boyutu Ayarı (Teleprompter)
+    // -------------------------------------------------------------------------
+    function updateFontSize(delta) {
+      currentFontSize = Math.max(12, Math.min(32, currentFontSize + delta));
+      fontSizeLabel.textContent = `${currentFontSize}px`;
+      document.querySelector(".ses-kaydedici-view").style.setProperty("--script-font-size", `${currentFontSize}px`);
+      announce(`Okuma metni boyutu ${currentFontSize} piksel yapıldı`);
+    }
+
+    btnFontDec.addEventListener("click", () => updateFontSize(-2));
+    btnFontInc.addEventListener("click", () => updateFontSize(2));
+
+    // -------------------------------------------------------------------------
+    // Canlı Durum & VU Metre Yoklama (Polling)
+    // -------------------------------------------------------------------------
+    function startStatusPolling() {
+      if (statusPollInterval) clearInterval(statusPollInterval);
+      statusPollInterval = setInterval(async () => {
+        if (!isRecording) return;
+        try {
+          const status = await apiCall("get_recording_status");
+          if (status) {
+            updateLiveStatus(status);
+          }
+        } catch (e) {
+          // Göz ardı et
+        }
+      }, 100);
+    }
+
+    function stopStatusPolling() {
+      if (statusPollInterval) {
+        clearInterval(statusPollInterval);
+        statusPollInterval = null;
+      }
+      // VU metre sıfırla
+      vuBar.style.width = "0%";
+      vuText.textContent = "Giriş: 0%";
+    }
+
+    function formatSecs(secs) {
+      const m = Math.floor(secs / 60);
+      const s = Math.floor(secs % 60);
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function updateLiveStatus(status) {
+      const timeStr = formatSecs(status.elapsed_seconds || 0);
+      const peak = status.peak_level || 0;
+
+      vuBar.style.width = `${Math.min(100, peak)}%`;
+      vuText.textContent = `Giriş: ${Math.round(peak)}%`;
+
+      if (status.target_id === "normal") {
+        normalTimer.textContent = timeStr;
+      } else if (status.target_id) {
+        const timerElem = document.getElementById(`timer-${status.target_id}`);
+        if (timerElem) timerElem.textContent = timeStr;
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // MOD 1: NORMAL KAYIT İŞLEMLERİ
+    // -------------------------------------------------------------------------
+    btnNormalRecord.addEventListener("click", async () => {
+      if (!isRecording) {
+        await startNormalRecording();
+      } else {
+        await toggleNormalPause();
+      }
+    });
+
+    async function startNormalRecording() {
+      const devId = micSelect.value ? parseInt(micSelect.value) : null;
+      try {
+        const res = await apiCall("start_recording", {
+          target_id: "normal",
+          device_id: devId
+        });
+        if (res.success) {
+          isRecording = true;
+          isPaused = false;
+          activeRecordingTarget = "normal";
+
+          btnNormalRecord.classList.add("is-recording");
+          btnNormalRecord.setAttribute("aria-label", "Kaydı Duraklat");
+          btnNormalPause.style.display = "inline-flex";
+          btnNormalStop.style.display = "inline-flex";
+          normalPlayerBox.classList.remove("has-audio");
+
+          normalStatusBadge.className = "sk-status-pill recording";
+          normalStatusText.textContent = "Kayıt Yapılıyor...";
+          normalPauseLabel.textContent = "Duraklat";
+
+          announce("Kayıt başladı. Duraklatmak için Boşluk, bitirmek için Ctrl+Enter kullanabilirsiniz.", "info");
+          startStatusPolling();
+        } else {
+          announce("Kayıt başlatılamadı: " + res.error, "error");
+        }
+      } catch (err) {
+        announce("Hata: " + err, "error");
+      }
+    }
+
+    async function toggleNormalPause() {
+      if (!isRecording) return;
+      try {
+        if (!isPaused) {
+          const res = await apiCall("pause_recording");
+          if (res.success) {
+            isPaused = true;
+            normalStatusBadge.className = "sk-status-pill paused";
+            normalStatusText.textContent = "Duraklatıldı";
+            normalPauseLabel.textContent = "Sürdür";
+            announce("Kayıt duraklatıldı", "warning");
+          }
+        } else {
+          const res = await apiCall("resume_recording");
+          if (res.success) {
+            isPaused = false;
+            normalStatusBadge.className = "sk-status-pill recording";
+            normalStatusText.textContent = "Kayıt Yapılıyor...";
+            normalPauseLabel.textContent = "Duraklat";
+            announce("Kayıt devam ediyor", "info");
+          }
+        }
+      } catch (err) {
+        announce("Hata: " + err, "error");
+      }
+    }
+
+    btnNormalPause.addEventListener("click", toggleNormalPause);
+
+    btnNormalStop.addEventListener("click", async () => {
+      await stopNormalRecording();
+    });
+
+    async function stopNormalRecording() {
+      if (!isRecording) return;
+      try {
+        announce("Kayıt işleniyor ve MP3'e dönüştürülüyor...", "info");
+        const res = await apiCall("stop_recording", { target_id: "normal" });
+        stopStatusPolling();
+
+        isRecording = false;
+        isPaused = false;
+        activeRecordingTarget = null;
+
+        btnNormalRecord.classList.remove("is-recording");
+        btnNormalRecord.setAttribute("aria-label", "Kaydı Başlat");
+        btnNormalPause.style.display = "none";
+        btnNormalStop.style.display = "none";
+
+        if (res.success && res.data) {
+          normalAudioData = res.data;
+          normalStatusBadge.className = "sk-status-pill ready";
+          normalStatusText.textContent = "Kayıt Tamamlandı";
+
+          normalPlayerBox.classList.add("has-audio");
+          normalAudioElem.src = res.data.data_uri;
+          normalAudioDuration.textContent = res.data.duration_formatted;
+
+          announce(`Kayıt tamamlandı (${res.data.duration_formatted}). Oynatıcıdan dinleyebilirsiniz.`, "success");
+        } else {
+          announce("Kayıt durdurulurken hata: " + (res.error || "Bilinmiyor"), "error");
+        }
+      } catch (err) {
+        stopStatusPolling();
+        announce("Hata: " + err, "error");
+      }
+    }
+
+    btnNormalSave.addEventListener("click", async () => {
+      if (!normalAudioData) {
+        announce("Kaydedilecek ses bulunamadı.", "warning");
+        return;
+      }
+      try {
+        const res = await apiCall("save_single_recording", {
+          target_id: "normal",
+          custom_filename: "ses_kaydi.mp3"
+        });
+        if (res.success) {
+          announce(`Kayıt başarıyla kaydedildi: ${res.file_name}`, "success");
+        } else if (!res.cancelled) {
+          announce("Kaydedilemedi: " + res.error, "error");
+        }
+      } catch (err) {
+        announce("Kayıt hatası: " + err, "error");
+      }
+    });
+
+    btnNormalReset.addEventListener("click", () => {
+      normalAudioData = null;
+      normalAudioElem.src = "";
+      normalPlayerBox.classList.remove("has-audio");
+      normalTimer.textContent = "00:00";
+      normalStatusBadge.className = "sk-status-pill ready";
+      normalStatusText.textContent = "Kayıt Almaya Hazır";
+      announce("Kayıt sıfırlandı, yeni kayıt alabilirsiniz.");
+    });
+
+    // -------------------------------------------------------------------------
+    // MOD 2: KLASÖR KAYDI (SESLENDİRMEN PROJE MODU)
+    // -------------------------------------------------------------------------
+
+    function renderTakes() {
+      takesContainer.innerHTML = "";
+      folderTakes.forEach((take, idx) => {
+        take.index = idx + 1;
+        const card = createTakeCard(take);
+        takesContainer.appendChild(card);
+      });
+      updateTakesSummary();
+    }
+
+    function updateTakesSummary() {
+      const total = folderTakes.length;
+      const recorded = folderTakes.filter(t => t.audio).length;
+      takesSummary.textContent = `Toplam: ${total} yapı (${recorded} kaydedildi)`;
+    }
+
+    function createTakeCard(take) {
+      const card = document.createElement("article");
+      card.className = `sk-take-card ${take.isApproved ? "approved" : ""}`;
+      card.id = `card-${take.id}`;
+      card.setAttribute("aria-label", `${take.index}. Kayıt Yapısı`);
+
+      const hasAudio = !!take.audio;
+      const statusClass = take.isApproved ? "approved" : (hasAudio ? "has-audio" : "");
+      const statusText = take.isApproved ? "Onaylandı" : (hasAudio ? "Ses Kaydı Alındı" : "Kayıt Bekleniyor");
+
+      card.innerHTML = `
+        <div class="sk-take-header">
+          <div class="sk-take-title-badge">
+            <span class="sk-take-title">${take.index}. Kayıt</span>
+            <span class="sk-take-status ${statusClass}" id="status-pill-${take.id}">${statusText}</span>
+          </div>
+          <div class="sk-take-actions">
+            <button type="button" class="btn btn-secondary btn-sm btn-move-up" data-id="${take.id}" title="Yukarı Taşı" aria-label="${take.index}. Kaydı Yukarı Taşı" style="padding:4px 6px;">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 14l5-5 5 5z"/></svg>
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm btn-move-down" data-id="${take.id}" title="Aşağı Taşı" aria-label="${take.index}. Kaydı Aşağı Taşı" style="padding:4px 6px;">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>
+            </button>
+            <button type="button" class="btn btn-danger btn-sm btn-delete-take" data-id="${take.id}" title="Bu Yapıyı Sil" aria-label="${take.index}. Kaydı Sil" style="padding:4px 6px;">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <label for="text-${take.id}" class="sr-only">${take.index}. Kayıt İçin Okunacak Metin</label>
+        <textarea 
+          id="text-${take.id}" 
+          class="sk-take-textarea" 
+          placeholder="Bu bölüm için seslendirilecek metni buraya yapıştırın veya yazın..." 
+          data-id="${take.id}"
+        >${take.text}</textarea>
+
+        <div class="sk-take-footer">
+          <div class="sk-take-controls">
+            <button type="button" class="btn btn-primary btn-sm btn-take-record" data-id="${take.id}" id="btn-rec-${take.id}">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="9"/></svg>
+              <span id="rec-label-${take.id}">Kaydı Başlat</span>
+            </button>
+            <button type="button" class="btn btn-danger btn-sm btn-take-stop" data-id="${take.id}" id="btn-stop-${take.id}" style="display:none;">
+              <span>Bitir</span>
+            </button>
+            <span class="sk-take-timer" id="timer-${take.id}">${take.audio ? take.audio.duration_formatted : "00:00"}</span>
+          </div>
+
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <audio id="audio-${take.id}" class="sk-take-audio-player" controls style="${hasAudio ? '' : 'display:none;'}" src="${hasAudio ? take.audio.data_uri : ''}"></audio>
+            <button type="button" class="btn ${take.isApproved ? 'btn-success' : 'btn-secondary'} btn-sm btn-take-approve" data-id="${take.id}" style="${hasAudio ? '' : 'display:none;'}">
+              <span>${take.isApproved ? 'Onaylandı' : 'Onayla'}</span>
+            </button>
+          </div>
+        </div>
+      `;
+
+      // Eventler
+      const textarea = card.querySelector(".sk-take-textarea");
+      textarea.addEventListener("input", (e) => {
+        take.text = e.target.value;
+      });
+
+      const btnRec = card.querySelector(".btn-take-record");
+      const btnStop = card.querySelector(".btn-take-stop");
+      const btnApprove = card.querySelector(".btn-take-approve");
+      const btnDelete = card.querySelector(".btn-delete-take");
+      const btnMoveUp = card.querySelector(".btn-move-up");
+      const btnMoveDown = card.querySelector(".btn-move-down");
+
+      btnRec.addEventListener("click", () => handleTakeRecord(take));
+      btnStop.addEventListener("click", () => handleTakeStop(take));
+      btnApprove.addEventListener("click", () => handleTakeApprove(take));
+      btnDelete.addEventListener("click", () => handleTakeDelete(take.id));
+      btnMoveUp.addEventListener("click", () => handleTakeMove(take.id, -1));
+      btnMoveDown.addEventListener("click", () => handleTakeMove(take.id, 1));
+
+      return card;
+    }
+
+    async function handleTakeRecord(take) {
+      if (isRecording) {
+        if (activeRecordingTarget === take.id) {
+          // Duraklat / Sürdür
+          await toggleTakePause(take);
+        } else {
+          announce("Başka bir kayıt şu an devam ediyor. Önce onu durdurun.", "warning");
+        }
+        return;
+      }
+
+      const devId = micSelect.value ? parseInt(micSelect.value) : null;
+      try {
+        const res = await apiCall("start_recording", {
+          target_id: take.id,
+          device_id: devId
+        });
+        if (res.success) {
+          isRecording = true;
+          isPaused = false;
+          activeRecordingTarget = take.id;
+
+          const card = document.getElementById(`card-${take.id}`);
+          if (card) card.classList.add("active-recording");
+
+          const recLabel = document.getElementById(`rec-label-${take.id}`);
+          if (recLabel) recLabel.textContent = "Duraklat";
+
+          const btnStop = document.getElementById(`btn-stop-${take.id}`);
+          if (btnStop) btnStop.style.display = "inline-flex";
+
+          const statusPill = document.getElementById(`status-pill-${take.id}`);
+          if (statusPill) {
+            statusPill.className = "sk-take-status has-audio";
+            statusPill.textContent = "Kayıt Yapılıyor...";
+          }
+
+          announce(`${take.index}. kayıt başladı. Bitirmek için Bitir butonuna veya Ctrl+Enter'a basın.`, "info");
+          startStatusPolling();
+        } else {
+          announce("Kayıt başlatılamadı: " + res.error, "error");
+        }
+      } catch (err) {
+        announce("Hata: " + err, "error");
+      }
+    }
+
+    async function toggleTakePause(take) {
+      try {
+        if (!isPaused) {
+          const res = await apiCall("pause_recording");
+          if (res.success) {
+            isPaused = true;
+            const recLabel = document.getElementById(`rec-label-${take.id}`);
+            if (recLabel) recLabel.textContent = "Sürdür";
+            announce(`${take.index}. kayıt duraklatıldı`, "warning");
+          }
+        } else {
+          const res = await apiCall("resume_recording");
+          if (res.success) {
+            isPaused = false;
+            const recLabel = document.getElementById(`rec-label-${take.id}`);
+            if (recLabel) recLabel.textContent = "Duraklat";
+            announce(`${take.index}. kayıt sürdürülüyor`, "info");
+          }
+        }
+      } catch (err) {
+        announce("Hata: " + err, "error");
+      }
+    }
+
+    async function handleTakeStop(take) {
+      if (!isRecording || activeRecordingTarget !== take.id) return;
+      try {
+        announce(`${take.index}. kayıt işleniyor ve MP3'e dönüştürülüyor...`, "info");
+        const res = await apiCall("stop_recording", { target_id: take.id });
+        stopStatusPolling();
+
+        isRecording = false;
+        isPaused = false;
+        activeRecordingTarget = null;
+
+        const card = document.getElementById(`card-${take.id}`);
+        if (card) card.classList.remove("active-recording");
+
+        const recLabel = document.getElementById(`rec-label-${take.id}`);
+        if (recLabel) recLabel.textContent = "Yeniden Kaydet";
+
+        const btnStop = document.getElementById(`btn-stop-${take.id}`);
+        if (btnStop) btnStop.style.display = "none";
+
+        if (res.success && res.data) {
+          take.audio = res.data;
+          take.isApproved = false; // Yeniden kayıt alındıysa onayı sıfırla
+
+          const audioElem = document.getElementById(`audio-${take.id}`);
+          if (audioElem) {
+            audioElem.src = res.data.data_uri;
+            audioElem.style.display = "inline-block";
+          }
+
+          const btnApprove = card.querySelector(".btn-take-approve");
+          if (btnApprove) {
+            btnApprove.style.display = "inline-flex";
+            btnApprove.className = "btn btn-secondary btn-sm btn-take-approve";
+            btnApprove.innerHTML = "<span>Onayla</span>";
+          }
+
+          const statusPill = document.getElementById(`status-pill-${take.id}`);
+          if (statusPill) {
+            statusPill.className = "sk-take-status has-audio";
+            statusPill.textContent = "Kayıt Alındı";
+          }
+
+          updateTakesSummary();
+          announce(`${take.index}. kayıt tamamlandı (${res.data.duration_formatted}). Dinleyip onaylayabilirsiniz.`, "success");
+        } else {
+          announce("Kayıt hatası: " + (res.error || "Bilinmiyor"), "error");
+        }
+      } catch (err) {
+        stopStatusPolling();
+        announce("Hata: " + err, "error");
+      }
+    }
+
+    function handleTakeApprove(take) {
+      take.isApproved = !take.isApproved;
+      const card = document.getElementById(`card-${take.id}`);
+      const btnApprove = card.querySelector(".btn-take-approve");
+      const statusPill = document.getElementById(`status-pill-${take.id}`);
+
+      if (take.isApproved) {
+        card.classList.add("approved");
+        btnApprove.className = "btn btn-success btn-sm btn-take-approve";
+        btnApprove.innerHTML = "<span>Onaylandı</span>";
+        statusPill.className = "sk-take-status approved";
+        statusPill.textContent = "Onaylandı";
+        announce(`${take.index}. kayıt onaylandı.`, "success");
+      } else {
+        card.classList.remove("approved");
+        btnApprove.className = "btn btn-secondary btn-sm btn-take-approve";
+        btnApprove.innerHTML = "<span>Onayla</span>";
+        statusPill.className = "sk-take-status has-audio";
+        statusPill.textContent = "Kayıt Alındı";
+        announce(`${take.index}. kayıt onayı kaldırıldı.`);
+      }
+    }
+
+    function handleTakeDelete(takeId) {
+      if (isRecording && activeRecordingTarget === takeId) {
+        announce("Kayıt devam ederken bu yapıyı silemezsiniz.", "warning");
+        return;
+      }
+      if (folderTakes.length <= 1) {
+        // Son kalanı silmek yerine içeriğini sıfırla
+        folderTakes[0].text = "";
+        folderTakes[0].audio = null;
+        folderTakes[0].isApproved = false;
+        renderTakes();
+        announce("Yapı sıfırlandı.");
+        return;
+      }
+      folderTakes = folderTakes.filter(t => t.id !== takeId);
+      apiCall("remove_take_recording", { take_id: takeId });
+      renderTakes();
+      announce("Yapı silindi.");
+    }
+
+    function handleTakeMove(takeId, direction) {
+      const idx = folderTakes.findIndex(t => t.id === takeId);
+      if (idx === -1) return;
+      const targetIdx = idx + direction;
+      if (targetIdx < 0 || targetIdx >= folderTakes.length) return;
+
+      const temp = folderTakes[idx];
+      folderTakes[idx] = folderTakes[targetIdx];
+      folderTakes[targetIdx] = temp;
+
+      renderTakes();
+      announce(`${temp.index}. kayıt ${direction < 0 ? 'yukarı' : 'aşağı'} taşındı.`);
+    }
+
+    function addNewTake(initialText = "") {
+      takeCounter++;
+      const newId = `take_${takeCounter}`;
+      const newTake = {
+        id: newId,
+        index: folderTakes.length + 1,
+        text: initialText,
+        audio: null,
+        isApproved: false
+      };
+      folderTakes.push(newTake);
+      renderTakes();
+
+      // Yeni eklenen alanın metin kutusuna odaklan
+      setTimeout(() => {
+        const txt = document.getElementById(`text-${newId}`);
+        if (txt) {
+          txt.focus();
+          txt.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }, 50);
+
+      announce(`${newTake.index}. kayıt alanı eklendi.`);
+    }
+
+    btnAddTakeTop.addEventListener("click", () => addNewTake());
+    btnAddTakeBottom.addEventListener("click", () => addNewTake());
+
+    // -------------------------------------------------------------------------
+    // Toplu Senaryo / Metin Bölme
+    // -------------------------------------------------------------------------
+    btnToggleSplitter.addEventListener("click", () => {
+      const isOpen = splitterBox.classList.toggle("open");
+      btnToggleSplitter.setAttribute("aria-expanded", isOpen ? "true" : "false");
+      if (isOpen) {
+        splitterText.focus();
+      }
+    });
+
+    btnCancelSplitter.addEventListener("click", () => {
+      splitterBox.classList.remove("open");
+      btnToggleSplitter.setAttribute("aria-expanded", "false");
+      splitterText.value = "";
+    });
+
+    btnApplySplitter.addEventListener("click", () => {
+      const raw = splitterText.value.trim();
+      if (!raw) {
+        announce("Lütfen bölünecek bir metin yapıştırın.", "warning");
+        return;
+      }
+      // Paragraflara göre böl (çift satır sonu veya tek satır sonu)
+      const parts = raw.split(/\n\s*\n/).map(p => p.trim()).filter(p => p.length > 0);
+      if (parts.length === 0) {
+        announce("Metin içinde geçerli paragraf bulunamadı.", "warning");
+        return;
+      }
+
+      // İlk boş yapıyı ilk parçayla doldur, diğerleri için yeni yapılar ekle
+      if (folderTakes.length === 1 && !folderTakes[0].text && !folderTakes[0].audio) {
+        folderTakes[0].text = parts[0];
+        for (let i = 1; i < parts.length; i++) {
+          takeCounter++;
+          folderTakes.push({
+            id: `take_${takeCounter}`,
+            index: folderTakes.length + 1,
+            text: parts[i],
+            audio: null,
+            isApproved: false
+          });
+        }
+      } else {
+        parts.forEach(part => {
+          takeCounter++;
+          folderTakes.push({
+            id: `take_${takeCounter}`,
+            index: folderTakes.length + 1,
+            text: part,
+            audio: null,
+            isApproved: false
+          });
+        });
+      }
+
+      splitterBox.classList.remove("open");
+      btnToggleSplitter.setAttribute("aria-expanded", "false");
+      splitterText.value = "";
+      renderTakes();
+      announce(`Metin ${parts.length} ayrı kayıt yapısına bölündü ve eklendi.`, "success");
+    });
+
+    // -------------------------------------------------------------------------
+    // Klasörü Bilgisayara Kaydet (Toplu Dışa Aktar)
+    // -------------------------------------------------------------------------
+    btnExportFolder.addEventListener("click", async () => {
+      if (folderTakes.length === 0) {
+        announce("Dışa aktarılacak kayıt yapısı bulunamadı.", "warning");
+        return;
+      }
+
+      try {
+        announce("Hedef klasör seçme penceresi açılıyor...", "info");
+        const folderPick = await apiCall("select_folder");
+        if (!folderPick.success) {
+          if (!folderPick.cancelled) {
+            announce("Klasör seçilemedi: " + folderPick.error, "error");
+          }
+          return;
+        }
+
+        const targetFolder = folderPick.folder_path;
+        const sessionName = projectNameInput.value.trim() || "Seslendirme_Projesi";
+
+        // Yapıları hazırla
+        const payload = folderTakes.map((t, idx) => ({
+          index: idx + 1,
+          take_id: t.id,
+          text: t.text || ""
+        }));
+
+        announce("Dosyalar klasöre yazılıyor (1. kayıt.txt, 1. kayıt.mp3 vb.)...", "info");
+
+        const res = await apiCall("export_folder_session", {
+          target_folder: targetFolder,
+          session_name: sessionName,
+          takes_data: payload
+        });
+
+        if (res.success) {
+          const exportDir = res.export_dir;
+          const count = res.created_count;
+
+          announce(`Başarılı! ${count} adet dosya oluşturuldu. Klasör: ${exportDir}`, "success");
+
+          // Kullanıcıya klasörü açma seçeneği sunan toast / bildirim
+          setTimeout(async () => {
+            await apiCall("open_folder", { folder_path: exportDir });
+          }, 600);
+        } else {
+          announce("Klasör kaydedilemedi: " + (res.error || "Bilinmiyor"), "error");
+        }
+      } catch (err) {
+        announce("Dışa aktarma hatası: " + err, "error");
+      }
+    });
+
+    // -------------------------------------------------------------------------
+    // Kısayollar Modalı ve Global Klavye Dinleyicisi
+    // -------------------------------------------------------------------------
+    btnShortcuts.addEventListener("click", () => {
+      shortcutsModal.classList.add("open");
+      btnCloseShortcuts.focus();
+    });
+
+    btnCloseShortcuts.addEventListener("click", () => {
+      shortcutsModal.classList.remove("open");
+      btnShortcuts.focus();
+    });
+
+    shortcutsModal.addEventListener("click", (e) => {
+      if (e.target === shortcutsModal) {
+        shortcutsModal.classList.remove("open");
+      }
+    });
+
+    // Klavye Kısayolları Dinleyicisi
+    window.addEventListener("keydown", (e) => {
+      // Modal açıksa Escape ile kapat
+      if (e.key === "Escape" && shortcutsModal.classList.contains("open")) {
+        shortcutsModal.classList.remove("open");
+        return;
+      }
+
+      // Metin kutusu içindeyse sadece Ctrl kombinasyonlarını dinle
+      const isInTextarea = document.activeElement && document.activeElement.tagName === "TEXTAREA";
+
+      // Ctrl + Shift + N: Yeni Yapı Ekle
+      if (e.ctrlKey && e.shiftKey && (e.key === "N" || e.key === "n")) {
+        e.preventDefault();
+        if (currentMode === "folder") {
+          addNewTake();
+        }
+        return;
+      }
+
+      // Ctrl + S: Kaydet
+      if (e.ctrlKey && (e.key === "S" || e.key === "s")) {
+        e.preventDefault();
+        if (currentMode === "normal") {
+          btnNormalSave.click();
+        } else {
+          btnExportFolder.click();
+        }
+        return;
+      }
+
+      // Ctrl + Enter: Kaydı Bitir
+      if (e.ctrlKey && e.key === "Enter") {
+        e.preventDefault();
+        if (isRecording) {
+          if (currentMode === "normal") {
+            stopNormalRecording();
+          } else if (activeRecordingTarget) {
+            const take = folderTakes.find(t => t.id === activeRecordingTarget);
+            if (take) handleTakeStop(take);
+          }
+        }
+        return;
+      }
+
+      // Ctrl + P: Son sesi Dinle / Oynat
+      if (e.ctrlKey && (e.key === "P" || e.key === "p")) {
+        e.preventDefault();
+        if (currentMode === "normal" && normalAudioElem && normalAudioElem.src) {
+          if (normalAudioElem.paused) normalAudioElem.play(); else normalAudioElem.pause();
+        } else if (currentMode === "folder") {
+          // Son onaylı veya kayıtlı take'i oynat
+          const lastRecorded = [...folderTakes].reverse().find(t => t.audio);
+          if (lastRecorded) {
+            const aud = document.getElementById(`audio-${lastRecorded.id}`);
+            if (aud) {
+              if (aud.paused) aud.play(); else aud.pause();
+            }
+          }
+        }
+        return;
+      }
+
+      // Boşluk (Space): Metin kutusu içinde DEĞİLSE kaydı başlat/duraklat
+      if (e.key === " " && !isInTextarea && e.target.tagName !== "INPUT" && e.target.tagName !== "BUTTON") {
+        e.preventDefault();
+        if (currentMode === "normal") {
+          btnNormalRecord.click();
+        } else if (folderTakes.length > 0) {
+          // İlk veya seçili take kaydı
+          const target = activeRecordingTarget 
+            ? folderTakes.find(t => t.id === activeRecordingTarget) 
+            : folderTakes[0];
+          if (target) handleTakeRecord(target);
+        }
+      }
+    });
+
+    // Başlangıç Yüklemesi
+    loadInitialData();
+    renderTakes();
+  })();
+</script>

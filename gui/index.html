@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alet Çantası</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Ekran Okuyucu Dinamik Duyuru Bölgesi -->
+  <div id="sr-announcements" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
+
+  <div class="app-container">
+    <!-- Üst Başlık Barı (Discord & Chrome Sekme Stili) -->
+    <header class="top-bar">
+      <div class="brand-group">
+        <div class="brand-logo" aria-hidden="true"></div>
+        <div class="brand-text">
+          <h1 class="brand-title">Alet Çantası</h1>
+          <span class="brand-badge">v1.0</span>
+        </div>
+      </div>
+
+      <!-- Google Chrome Tarzı Sekmeler Çubuğu -->
+      <nav class="chrome-tab-strip" id="chrome-tab-strip" role="tablist" aria-label="Ana Sekmeler">
+        <button 
+          type="button" 
+          class="chrome-tab active" 
+          id="tab-btn-tools" 
+          role="tab" 
+          aria-selected="true" 
+          aria-controls="page-tools" 
+          data-tab="tools"
+          title="Araçlar Sayfası (Ctrl+1)"
+        >
+          <span class="chrome-tab-title">Araçlar</span>
+          <span class="chrome-tab-shortcut">Ctrl+1</span>
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <div class="topbar-status" id="connection-status" aria-label="Bağlantı Durumu">
+          <span class="status-indicator online" aria-hidden="true"></span>
+          <span class="status-text">Hazır</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Sekme Sayfaları Konteyneri -->
+    <div class="tab-pages-container">
+      <!-- 1. Sayfa: Araçlar (Tools) -->
+      <div class="app-body tab-page active" id="page-tools" role="tabpanel" aria-labelledby="tab-btn-tools">
+        <!-- Sol Kenar Çubuğu (Sidebar / Navigasyon) -->
+        <nav class="sidebar" role="navigation" aria-label="Araçlar Menüsü">
+          <div class="sidebar-section-title" id="tools-category-title">
+            <span>YÜKLÜ ARAÇLAR</span>
+            <span class="tools-count-badge" id="tools-count">0</span>
+          </div>
+
+          <!-- Araç Listesi (role="tablist") -->
+          <div 
+            class="tool-list" 
+            id="tool-list" 
+            role="tablist" 
+            aria-orientation="vertical" 
+            aria-labelledby="tools-category-title"
+          >
+            <!-- JavaScript ile dinamik olarak doldurulacaktır -->
+          </div>
+
+          <!-- Alt Panel: Kısayollar ve Discord Tarzı Ayarlar Paneli -->
+          <footer class="sidebar-footer">
+            <div class="shortcut-legend">
+              <div class="shortcut-item">
+                <span class="shortcut-keys"><kbd>↑</kbd> <kbd>↓</kbd></span>
+                <span class="shortcut-desc">Gezin</span>
+              </div>
+              <div class="shortcut-item">
+                <span class="shortcut-keys"><kbd>Enter</kbd></span>
+                <span class="shortcut-desc">Aç</span>
+              </div>
+              <div class="shortcut-item">
+                <span class="shortcut-keys"><kbd>Tab</kbd></span>
+                <span class="shortcut-desc">Odak</span>
+              </div>
+            </div>
+
+            <!-- Ayarlar Buton Çubuğu -->
+            <div class="sidebar-user-bar">
+              <div class="user-bar-info">
+                <span class="user-avatar" aria-hidden="true"></span>
+                <span class="user-name">Çalışma Alanı</span>
+              </div>
+              <button 
+                type="button" 
+                class="settings-trigger-btn" 
+                id="btn-open-settings" 
+                aria-label="Uygulama Ayarlarını Aç (Ctrl+,)" 
+                title="Ayarlar (Ctrl+,)"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+                </svg>
+                <span>Ayarlar</span>
+              </button>
+            </div>
+          </footer>
+        </nav>
+
+        <!-- Sağ İçerik Alanı (Main Content) -->
+        <main class="main-content" id="main-content" role="main" tabindex="-1">
+          <!-- Dinamik Modül Görünüm Konteyneri -->
+          <div id="module-container" class="module-container" aria-live="polite">
+            <div class="loading-state" id="loading-state">
+              <div class="spinner" aria-hidden="true"></div>
+              <p>Araç yükleniyor...</p>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- Discord Benzeri Tam Sayfa Ayarlar Modalı -->
+  <div 
+    id="settings-modal" 
+    class="settings-modal-backdrop" 
+    role="dialog" 
+    aria-modal="true" 
+    aria-labelledby="settings-main-heading" 
+    hidden
+  >
+    <div class="settings-window">
+      <!-- Ayarlar Sol Navigasyon -->
+      <div class="settings-sidebar">
+        <div class="settings-sidebar-header">
+          <span class="settings-category-title">UYGULAMA AYARLARI</span>
+        </div>
+        <div class="settings-nav-list" role="tablist" aria-orientation="vertical">
+          <button 
+            type="button" 
+            role="tab" 
+            class="settings-tab-btn active" 
+            id="tab-btn-appearance" 
+            aria-selected="true" 
+            aria-controls="panel-appearance" 
+            data-target="panel-appearance"
+          >
+            <span class="settings-tab-icon" aria-hidden="true"></span>
+            <span>Görünüm</span>
+          </button>
+          <button 
+            type="button" 
+            role="tab" 
+            class="settings-tab-btn" 
+            id="tab-btn-sorting" 
+            aria-selected="false" 
+            aria-controls="panel-sorting" 
+            data-target="panel-sorting"
+          >
+            <span class="settings-tab-icon" aria-hidden="true"></span>
+            <span>Sıralama</span>
+          </button>
+          <button 
+            type="button" 
+            role="tab" 
+            class="settings-tab-btn" 
+            id="tab-btn-shortcuts" 
+            aria-selected="false" 
+            aria-controls="panel-shortcuts" 
+            data-target="panel-shortcuts"
+          >
+            <span class="settings-tab-icon" aria-hidden="true"></span>
+            <span>Kısayollar & Yardım</span>
+          </button>
+          <button 
+            type="button" 
+            role="tab" 
+            class="settings-tab-btn" 
+            id="tab-btn-advanced" 
+            aria-selected="false" 
+            aria-controls="panel-advanced" 
+            data-target="panel-advanced"
+          >
+            <span class="settings-tab-icon" aria-hidden="true"></span>
+            <span>Gelişmiş Ayarlar</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Ayarlar Sağ İçerik Alanı -->
+      <div class="settings-content-wrapper">
+        <div class="settings-top-action">
+          <button type="button" class="settings-close-circle-btn" id="btn-close-settings" aria-label="Ayarları Kapat (ESC)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+            </svg>
+            <kbd class="close-esc-badge">ESC</kbd>
+          </button>
+        </div>
+
+        <div class="settings-content-scroll">
+          <!-- 1. Görünüm Sekmesi -->
+          <section 
+            class="settings-panel active" 
+            id="panel-appearance" 
+            role="tabpanel" 
+            aria-labelledby="tab-btn-appearance"
+          >
+            <div class="settings-panel-header">
+              <h2 class="settings-panel-title" id="settings-main-heading">Görünüm Ayarları</h2>
+              <p class="settings-panel-desc">Arayüz temasını kişisel tercihinize göre ayarlayın. Ayarlar anında kaydedilir.</p>
+            </div>
+
+            <div class="settings-group">
+              <label class="settings-label">TEMA SEÇİMİ</label>
+              <div class="theme-picker-grid" role="radiogroup" aria-label="Tema Seçimi">
+                <!-- Koyu Mod -->
+                <div class="theme-card" id="card-theme-dark" data-theme-val="dark" tabindex="0" role="radio" aria-checked="true">
+                  <div class="theme-preview dark-preview" aria-hidden="true">
+                    <div class="theme-swatch-sidebar"></div>
+                    <div class="theme-swatch-content"></div>
+                  </div>
+                  <div class="theme-info">
+                    <span class="theme-name">Koyu Mod (Dark)</span>
+                    <span class="theme-sub">Discord koyu gri ve antrasit estetiği</span>
+                  </div>
+                </div>
+
+                <!-- Açık Mod -->
+                <div class="theme-card" id="card-theme-light" data-theme-val="light" tabindex="0" role="radio" aria-checked="false">
+                  <div class="theme-preview light-preview" aria-hidden="true">
+                    <div class="theme-swatch-sidebar"></div>
+                    <div class="theme-swatch-content"></div>
+                  </div>
+                  <div class="theme-info">
+                    <span class="theme-name">Açık Mod (Light)</span>
+                    <span class="theme-sub">Yüksek kontrastlı, aydınlık ve ferah görünüm</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 2. Sıralama Sekmesi -->
+          <section 
+            class="settings-panel" 
+            id="panel-sorting" 
+            role="tabpanel" 
+            aria-labelledby="tab-btn-sorting" 
+            hidden
+          >
+            <div class="settings-panel-header">
+              <h2 class="settings-panel-title">Modül Sıralama Tercihleri</h2>
+              <p class="settings-panel-desc">Sol menüdeki araçların hangi mantıkla dizileceğini belirleyin. Tercihler 'ayarlar.json' içine işlenir.</p>
+            </div>
+
+            <div class="settings-group">
+              <label class="settings-label">SIRALAMA KURALI</label>
+              <div class="radio-options-list" role="radiogroup" aria-label="Sıralama Kuralı">
+                <!-- En çok kullanılanlar -->
+                <label class="radio-card-item">
+                  <input type="radio" name="sort_by" value="usage" id="sort-usage" checked />
+                  <div class="radio-card-content">
+                    <span class="radio-title">En Çok Kullanılanlar (Otomatik)</span>
+                    <span class="radio-desc">En sık açıp işlem yaptığınız araçlar listenin daima en başında yer alır.</span>
+                  </div>
+                </label>
+
+                <!-- Alfabetik A-Z -->
+                <label class="radio-card-item">
+                  <input type="radio" name="sort_by" value="alphabetical" id="sort-alpha" />
+                  <div class="radio-card-content">
+                    <span class="radio-title">Alfabetik Sıralama (A'dan Z'ye)</span>
+                    <span class="radio-desc">Araç adlarına göre Türkçe alfabetik sıraya dizer.</span>
+                  </div>
+                </label>
+
+                <!-- Alfabetik Z-A -->
+                <label class="radio-card-item">
+                  <input type="radio" name="sort_by" value="alphabetical_desc" id="sort-alpha-desc" />
+                  <div class="radio-card-content">
+                    <span class="radio-title">Ters Alfabetik Sıralama (Z'den A'ya)</span>
+                    <span class="radio-desc">Araçları alfabetik sıranın tersine göre listeler.</span>
+                  </div>
+                </label>
+
+                <!-- Varsayılan -->
+                <label class="radio-card-item">
+                  <input type="radio" name="sort_by" value="default" id="sort-default" />
+                  <div class="radio-card-content">
+                    <span class="radio-title">Varsayılan (Klasör Sıralaması)</span>
+                    <span class="radio-desc">Araçların diskteki orijinal klasör taranma sırasını korur.</span>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <!-- Kullanım İstatistikleri Bilgisi -->
+            <div class="settings-group">
+              <div class="group-header-with-action">
+                <label class="settings-label">KULLANIM İSTATİSTİKLERİ</label>
+                <button type="button" class="btn btn-sm btn-secondary" id="btn-reset-stats">Sıfırla</button>
+              </div>
+              <div class="usage-stats-table-wrapper">
+                <table class="usage-table" id="usage-stats-table">
+                  <thead>
+                    <tr>
+                      <th>Araç Adı</th>
+                      <th>Kimlik (ID)</th>
+                      <th>Açılma / Kullanım</th>
+                    </tr>
+                  </thead>
+                  <tbody id="usage-stats-tbody">
+                    <!-- JS ile doldurulacaktır -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- 3. Kısayollar Sekmesi (Yardım) -->
+          <section 
+            class="settings-panel" 
+            id="panel-shortcuts" 
+            role="tabpanel" 
+            aria-labelledby="tab-btn-shortcuts" 
+            hidden
+          >
+            <div class="settings-panel-header">
+              <h2 class="settings-panel-title">Klavye Kısayolları ve Yardım</h2>
+              <p class="settings-panel-desc">Uygulama tamamen klavye dostu olarak geliştirilmiştir. Aşağıdaki kısayolları kullanabilirsiniz:</p>
+            </div>
+
+            <div class="shortcuts-grid">
+              <div class="shortcut-row">
+                <div class="shortcut-meta">
+                  <span class="shortcut-title">Araçlar Sekmesine Geç</span>
+                  <span class="shortcut-sub">Ana çalışma alanı olan Araçlar sayfasına odaklanır</span>
+                </div>
+                <div class="shortcut-keys"><kbd>Ctrl</kbd> + <kbd>1</kbd></div>
+              </div>
+
+              <div class="shortcut-row">
+                <div class="shortcut-meta">
+                  <span class="shortcut-title">Menüye Odaklan</span>
+                  <span class="shortcut-sub">Herhangi bir ekrandan doğrudan sol menüdeki araçlara atlar</span>
+                </div>
+                <div class="shortcut-keys"><kbd>Ctrl</kbd> + <kbd>K</kbd> / <kbd>Ctrl</kbd> + <kbd>M</kbd></div>
+              </div>
+
+              <div class="shortcut-row">
+                <div class="shortcut-meta">
+                  <span class="shortcut-title">Ayarlar Panelini Aç / Kapat</span>
+                  <span class="shortcut-sub">Bu ayarlar penceresini anında açar veya kapatır</span>
+                </div>
+                <div class="shortcut-keys"><kbd>Ctrl</kbd> + <kbd>,</kbd></div>
+              </div>
+
+              <div class="shortcut-row">
+                <div class="shortcut-meta">
+                  <span class="shortcut-title">Menüde Gezin</span>
+                  <span class="shortcut-sub">Sol menüdeki araçlar arasında yukarı ve aşağı hareket eder</span>
+                </div>
+                <div class="shortcut-keys"><kbd>↑</kbd> <kbd>↓</kbd></div>
+              </div>
+
+              <div class="shortcut-row">
+                <div class="shortcut-meta">
+                  <span class="shortcut-title">Aracı Aç / İçeriğe Odaklan</span>
+                  <span class="shortcut-sub">Seçili aracı yükler ve odağı doğrudan içerikteki ilk kutucuğa geçirir</span>
+                </div>
+                <div class="shortcut-keys"><kbd>Enter</kbd> veya <kbd>Boşluk</kbd></div>
+              </div>
+
+              <div class="shortcut-row">
+                <div class="shortcut-meta">
+                  <span class="shortcut-title">İlk / Son Araca Atla</span>
+                  <span class="shortcut-sub">Araç listesinin en tepesine veya en sonuna atlar</span>
+                </div>
+                <div class="shortcut-keys"><kbd>Home</kbd> / <kbd>End</kbd></div>
+              </div>
+
+              <div class="shortcut-row">
+                <div class="shortcut-meta">
+                  <span class="shortcut-title">Geri Dön / Modalı Kapat</span>
+                  <span class="shortcut-sub">Açık modalı kapatır veya içerik alanından sol menüye geri döner</span>
+                </div>
+                <div class="shortcut-keys"><kbd>Escape</kbd></div>
+              </div>
+
+              <div class="shortcut-row">
+                <div class="shortcut-meta">
+                  <span class="shortcut-title">Bileşenler Arasında İlerle</span>
+                  <span class="shortcut-sub">Erişilebilir tüm form ve buton elemanları arasında sırayla dolaşır</span>
+                </div>
+                <div class="shortcut-keys"><kbd>Tab</kbd> / <kbd>Shift + Tab</kbd></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 4. Gelişmiş Ayarlar Sekmesi -->
+          <section 
+            class="settings-panel" 
+            id="panel-advanced" 
+            role="tabpanel" 
+            aria-labelledby="tab-btn-advanced" 
+            hidden
+          >
+            <div class="settings-panel-header">
+              <h2 class="settings-panel-title">Gelişmiş Yapılandırma</h2>
+              <p class="settings-panel-desc">Modül arama dizinini özelleştirin, ayarları dışa aktarın veya yeni bir yapılandırmayı otomatik aktarın.</p>
+            </div>
+
+            <!-- Modül Yolu -->
+            <div class="settings-group">
+              <label for="modules-path-input" class="settings-label">MODÜLLERİN ÇEKİLECEĞİ DİZİN YOLU</label>
+              <div class="path-input-group">
+                <input 
+                  type="text" 
+                  id="modules-path-input" 
+                  class="settings-text-input" 
+                  placeholder="modules"
+                  aria-describedby="path-help"
+                />
+                <button type="button" class="btn btn-secondary" id="btn-browse-modules" title="Sistemden Klasör Seç">
+                  Gözat...
+                </button>
+                <button type="button" class="btn btn-primary" id="btn-save-modules-path">
+                  Kaydet & Yenile
+                </button>
+              </div>
+              <span class="settings-field-hint" id="path-help">
+                Göreceli (örn: <code>modules</code>) veya tam disk yolu (örn: <code>D:\Araclar\modules</code>) belirtebilirsiniz.
+              </span>
+            </div>
+
+            <!-- Yeni Ayarları Aktar (JSON Otomatik Algılama) -->
+            <div class="settings-group">
+              <div class="group-header-with-action">
+                <label class="settings-label">YENİ AYARLARI AKTAR (JSON İÇE AKTARMA)</label>
+                <button type="button" class="btn btn-sm btn-secondary" id="btn-export-settings">
+                  Mevcut Ayarları Dışa Aktar (JSON)
+                </button>
+              </div>
+              <p class="settings-subtext">
+                Bir <code>ayarlar.json</code> dosyası seçebilir veya doğrudan JSON metnini kutuya yapıştırabilirsiniz. Sistem geçerli JSON yapısını <strong>otomatik olarak algılayıp</strong> anında uygulayacaktır.
+              </p>
+
+              <div class="json-import-container">
+                <div class="file-upload-bar">
+                  <label for="import-file-input" class="btn btn-secondary btn-file-label">
+                    <span>JSON Dosyası Seç...</span>
+                    <input type="file" id="import-file-input" accept=".json" class="sr-only" />
+                  </label>
+                  <span class="selected-file-name" id="selected-file-name">Dosya seçilmedi</span>
+                </div>
+
+                <div class="paste-json-area">
+                  <label for="import-json-textarea" class="sr-only">JSON Metni Yapıştır</label>
+                  <textarea 
+                    id="import-json-textarea" 
+                    class="text-area-output" 
+                    rows="6" 
+                    placeholder='Örnek: {"theme": "dark", "sort_by": "usage", "modules_dir": "modules"}&#10;Yapıştırdığınızda otomatik algılanır...'
+                  ></textarea>
+                </div>
+
+                <div class="import-status-bar" id="import-status-bar">
+                  <span class="import-status-msg" id="import-status-msg">JSON girişi bekleniyor...</span>
+                  <button type="button" class="btn btn-primary" id="btn-apply-imported-json" disabled>
+                    Ayarları Uygula
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Bildirim Konteyneri -->
+  <div id="toast-container" class="toast-container" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

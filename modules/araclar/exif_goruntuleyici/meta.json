@@ -1,0 +1,7 @@
+{
+  "id": "exif_goruntuleyici",
+  "name": "EXIF & Fotoğraf Analizcisi",
+  "description": "Kapsamlı fotoğraf üstverileri (kamera, lens, pozlama parametreleri, GPS harita konumu) ve PDF raporu oluşturma",
+  "entry": "tool.py",
+  "icon": ""
+}

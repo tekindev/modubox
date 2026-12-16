@@ -1,0 +1,960 @@
+<div class="module-view" data-module="qr_tarayici">
+  <div class="module-header">
+    <div class="module-title-group">
+      <span class="module-icon-badge" aria-hidden="true"></span>
+      <div>
+        <h2 class="module-title">QR Kod Tarayıcı</h2>
+        <p class="module-subtitle">Dosya yükleme, panodan görsel alma ve canlı kamera ile anında QR kod okuma</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn btn-secondary" id="scanner-btn-clear" title="Sonucu ve Önizlemeyi Temizle">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        <span>Temizle</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Tarama Yöntemleri Butonları (Grid) -->
+  <div class="scanner-methods-grid">
+    <!-- Yöntem 1: Dosya Seçimi / Sürükle Bırak -->
+    <div class="method-card" id="drop-zone">
+      <input type="file" id="file-input-hidden" accept="image/*" style="display: none;">
+      <div class="method-icon-wrap">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
+      </div>
+      <h3 class="method-title">Dosya Yükle</h3>
+      <p class="method-desc">Görseli buraya sürükleyin veya seçin (PNG, JPG, WEBP)</p>
+      <div class="method-btn-row">
+        <button type="button" class="btn btn-primary btn-sm" id="btn-browse-file">
+          <span>Dosya Seç...</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Yöntem 2: Panodaki İçeriği Al -->
+    <div class="method-card" id="clipboard-card">
+      <div class="method-icon-wrap">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M19 2h-4.18C14.4.84 13.3 0 12 0c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm7 18H5V4h2v3h10V4h2v16z"/></svg>
+      </div>
+      <h3 class="method-title">Panodaki İçeriği Al</h3>
+      <p class="method-desc">Kopyalanmış ekran görüntüsü, resim veya dosyayı doğrudan tara</p>
+      <div class="method-btn-row">
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-scan-clipboard" title="Panodaki resmi veya dosyayı tara (Ctrl+V)">
+          <span>Panodan Oku (Ctrl+V)</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Yöntem 3: Canlı Kamera -->
+    <div class="method-card" id="camera-card">
+      <div class="method-icon-wrap">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M9.4 10.5l4.77-8.26C13.47 2.09 12.75 2 12 2c-2.4 0-4.6.85-6.32 2.25l3.66 6.35.06-.1zM21.54 9c-.92-2.92-3.15-5.26-6-6.34L11.88 9h9.66zm.26 1h-7.49l.29.5 4.76 8.25C21 16.97 22 14.61 22 12c0-.69-.07-1.35-.2-2zM8.54 12l-3.9-6.75C3.01 7.03 2 9.39 2 12c0 .69.07 1.35.2 2h7.49l-1.15-2zm-6.34 3c.92 2.92 3.15 5.26 6 6.34L11.86 15H2.2zm9.6 0l-3.66 6.35c.7.15 1.42.24 2.16.24 2.4 0 4.6-.85 6.32-2.25L12.92 15h-1.12z"/></svg>
+      </div>
+      <h3 class="method-title">Kamera ile Tara</h3>
+      <p class="method-desc">Webcam veya yerel kamera penceresi ile canlı QR yakalama</p>
+      <div class="method-btn-row">
+        <button type="button" class="btn btn-primary btn-sm" id="btn-scan-camera-web">
+          <span>Kamera Aç</span>
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-scan-camera-native" title="OpenCV Yüksek Performanslı Kamera">
+          <span>OpenCV</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Canlı Web Kamerası Akış Alanı (Varsayılan Gizli) -->
+  <div class="camera-stream-panel" id="camera-stream-panel" style="display: none;">
+    <div class="stream-header">
+      <span class="stream-status">
+        <span class="pulse-dot"></span> Kamera Yayını Aktif
+      </span>
+      <button type="button" class="btn btn-danger btn-sm" id="btn-stop-camera">
+        Kamerayı Kapat
+      </button>
+    </div>
+    <div class="video-container">
+      <video id="camera-video" autoplay playsinline muted></video>
+      <canvas id="camera-frame-canvas" style="display: none;"></canvas>
+      <div class="scan-target-box">
+        <div class="scan-line"></div>
+      </div>
+    </div>
+    <p class="stream-hint">QR kodu merkezdeki kareye hizalayın, otomatik algılanacaktır.</p>
+  </div>
+
+  <!-- Tarama Sonuç Kartı (Varsayılan Boş / Beklemede) -->
+  <div class="result-section" id="result-section">
+    <div class="result-header">
+      <div class="result-badge-group">
+        <span class="result-status-badge" id="result-badge">Bekleniyor</span>
+        <span class="result-type-badge" id="result-type" style="display:none;"></span>
+      </div>
+      <div class="result-header-actions" id="result-actions" style="display: none;">
+        <button type="button" class="btn btn-primary" id="btn-copy-result" title="Metni Panoya Kopyala">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H4C2.9 1 2 1.9 2 3v14h2V3h12V1zm3 4H8C6.9 5 6 5.9 6 7v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+          <span id="copy-btn-text">Metni Kopyala</span>
+        </button>
+        <a href="#" target="_blank" class="btn btn-secondary" id="btn-open-url" style="display: none;" title="Web Bağlantısını Aç">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg>
+          <span>Bağlantıyı Aç</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Sonuç İçeriği ve Görsel Önizleme Alanı -->
+    <div class="result-body-layout" id="result-body-layout">
+      <!-- Görsel Önizleme Thumbnail -->
+      <div class="result-thumb-wrap" id="result-thumb-wrap" style="display: none;">
+        <img id="result-thumb-img" alt="Taranan QR Görseli" src="">
+        <span class="thumb-label" id="thumb-filename">Görsel</span>
+      </div>
+
+      <!-- Çıktı Metni -->
+      <div class="result-content-wrap">
+        <textarea 
+          id="result-text" 
+          class="result-textarea" 
+          rows="5" 
+          readonly 
+          placeholder="Tarama sonucu burada görüntülenecektir..."
+        ></textarea>
+      </div>
+    </div>
+
+    <!-- Sonuç Alt Bilgi Çubuğu -->
+    <div class="result-footer-meta" id="result-footer-meta" style="display: none;">
+      <span id="meta-chars">0 karakter</span>
+      <span class="meta-sep">•</span>
+      <span id="meta-source">Kaynak: -</span>
+      <span class="meta-sep">•</span>
+      <span id="meta-time">Tarama: -</span>
+    </div>
+  </div>
+</div>
+
+<style>
+  /* QR Kod Tarayıcı Özel Stilleri */
+  .scanner-methods-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 22px;
+  }
+  @media (max-width: 860px) {
+    .scanner-methods-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .method-card {
+    background: var(--bg-card);
+    border: 1px dashed var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: 20px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    transition: all 0.2s ease;
+    cursor: pointer;
+    position: relative;
+  }
+  .method-card:hover {
+    border-color: var(--brand);
+    background: var(--bg-hover);
+    transform: translateY(-2px);
+  }
+  .method-card.drag-over {
+    border-color: var(--status-online);
+    background: rgba(59, 165, 92, 0.1);
+  }
+
+  .method-icon-wrap {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: var(--bg-tertiary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--brand);
+    margin-bottom: 12px;
+  }
+  .method-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-header);
+    margin-bottom: 6px;
+  }
+  .method-desc {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+    line-height: 1.4;
+    min-height: 34px;
+  }
+  .method-btn-row {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+    justify-content: center;
+  }
+  .btn-sm {
+    padding: 6px 14px;
+    font-size: 12px;
+  }
+
+  /* Canlı Kamera Paneli */
+  .camera-stream-panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    margin-bottom: 22px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .stream-header {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .stream-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--status-online);
+  }
+  .pulse-dot {
+    width: 10px;
+    height: 10px;
+    background: var(--status-online);
+    border-radius: 50%;
+    box-shadow: 0 0 0 0 rgba(59, 165, 92, 0.7);
+    animation: pulse 1.6s infinite;
+  }
+  @keyframes pulse {
+    0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(59, 165, 92, 0.7); }
+    70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(59, 165, 92, 0); }
+    100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(59, 165, 92, 0); }
+  }
+
+  .video-container {
+    position: relative;
+    width: 100%;
+    max-width: 460px;
+    aspect-ratio: 4 / 3;
+    background: #000;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #camera-video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .scan-target-box {
+    position: absolute;
+    width: 220px;
+    height: 220px;
+    border: 2px solid var(--brand);
+    border-radius: 12px;
+    box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55);
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .scan-line {
+    width: 100%;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, #3ba55c, transparent);
+    box-shadow: 0 0 12px #3ba55c;
+    animation: scanAnimation 2s linear infinite;
+  }
+  @keyframes scanAnimation {
+    0% { transform: translateY(0); }
+    50% { transform: translateY(216px); }
+    100% { transform: translateY(0); }
+  }
+
+  .stream-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 10px;
+  }
+
+  /* Sonuç Kartı */
+  .result-section {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: var(--shadow-card);
+  }
+  .result-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .result-badge-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .result-status-badge {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: var(--radius-full);
+    background: var(--bg-tertiary);
+    color: var(--text-muted);
+  }
+  .result-status-badge.success {
+    background: rgba(59, 165, 92, 0.2);
+    color: var(--status-online);
+    border: 1px solid var(--status-online);
+  }
+  .result-type-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: var(--radius-full);
+    background: var(--brand-light);
+    color: var(--brand);
+    border: 1px solid var(--brand);
+    text-transform: uppercase;
+  }
+
+  .result-header-actions {
+    display: flex;
+    gap: 10px;
+  }
+
+  .result-body-layout {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  .result-thumb-wrap {
+    width: 130px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-subtle);
+    padding: 8px;
+    border-radius: var(--radius-md);
+  }
+  .result-thumb-wrap img {
+    max-width: 100%;
+    max-height: 110px;
+    border-radius: 4px;
+    object-fit: contain;
+  }
+  .thumb-label {
+    font-size: 10px;
+    color: var(--text-muted);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .result-content-wrap {
+    flex: 1;
+    width: 100%;
+  }
+  .result-textarea {
+    width: 100%;
+    background: var(--bg-input);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-header);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    line-height: 1.5;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.15s ease;
+  }
+  .result-textarea:focus {
+    border-color: var(--brand);
+  }
+
+  .result-footer-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+    border-top: 1px solid var(--border-subtle);
+    padding-top: 10px;
+  }
+  .meta-sep {
+    color: var(--border-subtle);
+  }
+</style>
+
+<script>
+  (function () {
+    "use strict";
+
+    const dropZone = document.getElementById("drop-zone");
+    const fileInputHidden = document.getElementById("file-input-hidden");
+    const btnBrowseFile = document.getElementById("btn-browse-file");
+    const clipboardCard = document.getElementById("clipboard-card");
+    const btnScanClipboard = document.getElementById("btn-scan-clipboard");
+    const btnScanCameraWeb = document.getElementById("btn-scan-camera-web");
+    const btnScanCameraNative = document.getElementById("btn-scan-camera-native");
+    const btnClear = document.getElementById("scanner-btn-clear");
+
+    const cameraStreamPanel = document.getElementById("camera-stream-panel");
+    const cameraVideo = document.getElementById("camera-video");
+    const cameraFrameCanvas = document.getElementById("camera-frame-canvas");
+    const btnStopCamera = document.getElementById("btn-stop-camera");
+
+    const resultBadge = document.getElementById("result-badge");
+    const resultType = document.getElementById("result-type");
+    const resultActions = document.getElementById("result-actions");
+    const btnCopyResult = document.getElementById("btn-copy-result");
+    const copyBtnText = document.getElementById("copy-btn-text");
+    const btnOpenUrl = document.getElementById("btn-open-url");
+    const resultText = document.getElementById("result-text");
+    const resultThumbWrap = document.getElementById("result-thumb-wrap");
+    const resultThumbImg = document.getElementById("result-thumb-img");
+    const thumbFilename = document.getElementById("thumb-filename");
+    const resultFooterMeta = document.getElementById("result-footer-meta");
+    const metaChars = document.getElementById("meta-chars");
+    const metaSource = document.getElementById("meta-source");
+    const metaTime = document.getElementById("meta-time");
+
+    let mediaStream = null;
+    let cameraScanInterval = null;
+    let isProcessingFrame = false;
+
+    // Web BarcodeDetector API desteği (Chromium/Edge donanım hızlandırmalı tarayıcı)
+    let barcodeDetector = null;
+    if ("BarcodeDetector" in window) {
+      try {
+        barcodeDetector = new BarcodeDetector({ formats: ["qr_code"] });
+      } catch (e) {
+        barcodeDetector = null;
+      }
+    }
+
+    // 1. DOSYA SEÇİMİ VE YÜKLEME
+    if (dropZone) {
+      dropZone.addEventListener("click", (e) => {
+        if (e.target !== btnBrowseFile && !btnBrowseFile.contains(e.target)) {
+          btnBrowseFile.click();
+        }
+      });
+    }
+
+    if (clipboardCard) {
+      clipboardCard.addEventListener("click", (e) => {
+        if (e.target !== btnScanClipboard && !btnScanClipboard.contains(e.target)) {
+          btnScanClipboard.click();
+        }
+      });
+    }
+
+    btnBrowseFile.addEventListener("click", () => {
+      // Önce Python dosya diyaloğunu dene
+      if (window.App && window.App.callAction) {
+        window.App.callAction("qr_tarayici", "scan_file_dialog")
+          .then((res) => {
+            if (res.success && res.data) {
+              if (res.data.success) {
+                if (res.data.is_svg && res.data.data_url) {
+                  renderSvgAndScan(res.data.data_url, res.data.file_name);
+                } else {
+                  displayResult(res.data.text, "Dosya (" + (res.data.file_name || "Seçilen Resim") + ")", res.data.thumbnail);
+                }
+              } else if (!res.data.cancelled) {
+                window.App.showToast(res.data.error || "QR kod tespit edilemedi.", "warning");
+                if (res.data.thumbnail) {
+                  showThumbnailOnly(res.data.thumbnail, res.data.file_name);
+                }
+              }
+            } else {
+              fileInputHidden.click();
+            }
+          }).catch(() => {
+            fileInputHidden.click();
+          });
+      } else {
+        fileInputHidden.click();
+      }
+    });
+
+    fileInputHidden.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) {
+        processUploadedFile(file);
+      }
+      fileInputHidden.value = "";
+    });
+
+    // Sürükle ve Bırak Desteği
+    ["dragenter", "dragover"].forEach((eventName) => {
+      dropZone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropZone.classList.add("drag-over");
+      });
+    });
+
+    ["dragleave", "drop"].forEach((eventName) => {
+      dropZone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropZone.classList.remove("drag-over");
+      });
+    });
+
+    dropZone.addEventListener("drop", (e) => {
+      const files = e.dataTransfer && e.dataTransfer.files;
+      if (files && files.length > 0) {
+        processUploadedFile(files[0]);
+      }
+    });
+
+    // Global Paste (Ctrl+V) Desteği
+    document.addEventListener("paste", (e) => {
+      const moduleView = document.querySelector('.module-view[data-module="qr_tarayici"]');
+      if (!moduleView || moduleView.offsetParent === null) return;
+
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type.indexOf("image") !== -1) {
+          const file = items[i].getAsFile();
+          if (file) {
+            e.preventDefault();
+            window.App.showToast("Panodan yapıştırılan görsel taranıyor...", "info");
+            processUploadedFile(file);
+            return;
+          }
+        }
+      }
+    });
+
+    function processUploadedFile(file) {
+      if (!file.type.startsWith("image/") && !file.name.match(/\.(png|jpg|jpeg|webp|bmp|jfif|svg)$/i)) {
+        window.App.showToast("Lütfen geçerli bir görsel dosyası seçin!", "warning");
+        return;
+      }
+      window.App.showToast("Görsel taranıyor...", "info");
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const dataUrl = ev.target.result;
+        if (file.type === "image/svg+xml" || file.name.toLowerCase().endsWith(".svg")) {
+          renderSvgAndScan(dataUrl, file.name);
+        } else {
+          scanImageDataUrl(dataUrl, file.name || "Yüklenen Görsel");
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderSvgAndScan(dataUrl, fileName) {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const s = 1024;
+        canvas.width = s;
+        canvas.height = s;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, s, s);
+        ctx.drawImage(img, 0, 0, s, s);
+        scanImageDataUrl(canvas.toDataURL("image/png"), fileName || "SVG QR Kod");
+      };
+      img.onerror = () => {
+        scanImageDataUrl(dataUrl, fileName || "SVG QR Kod");
+      };
+      img.src = dataUrl;
+    }
+
+    function scanImageDataUrl(dataUrl, sourceLabel) {
+      // Tarayıcı BarcodeDetector desteği varsa önce görsel üzerinde dene
+      if (barcodeDetector) {
+        const img = new Image();
+        img.onload = async () => {
+          try {
+            const barcodes = await barcodeDetector.detect(img);
+            if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
+              displayResult(barcodes[0].rawValue, sourceLabel, dataUrl);
+              return;
+            }
+          } catch (e) {}
+          fallbackBackendScan(dataUrl, sourceLabel);
+        };
+        img.onerror = () => fallbackBackendScan(dataUrl, sourceLabel);
+        img.src = dataUrl;
+      } else {
+        fallbackBackendScan(dataUrl, sourceLabel);
+      }
+    }
+
+    function fallbackBackendScan(dataUrl, sourceLabel) {
+      if (window.App && window.App.callAction) {
+        window.App.callAction("qr_tarayici", "scan_image_data", { data_url: dataUrl })
+          .then((res) => {
+            if (res.success && res.data && res.data.success) {
+              displayResult(res.data.text, sourceLabel, res.data.thumbnail || dataUrl);
+            } else {
+              window.App.showToast("Görsel içinde geçerli bir QR kod bulunamadı.", "warning");
+              showThumbnailOnly(dataUrl, sourceLabel);
+            }
+          }).catch((err) => {
+            window.App.showToast("Tarama hatası: " + err, "error");
+          });
+      }
+    }
+
+    // 2. PANODAKİ İÇERİĞİ AL (CLIPBOARD / Ctrl+V)
+    function triggerScanClipboard() {
+      window.App.showToast("Pano kontrol ediliyor...", "info");
+      
+      // Önce Python üzerinden panoyu tara (PyQt6 QClipboard & Pillow ImageGrab & clipboard_helper)
+      if (window.App && window.App.callAction) {
+        window.App.callAction("qr_tarayici", "scan_clipboard")
+          .then((res) => {
+            if (res.success && res.data && res.data.success) {
+              displayResult(res.data.text, res.data.source || "Windows Panosu", res.data.thumbnail);
+            } else if (res.success && res.data && res.data.error) {
+              fallbackWebClipboard();
+            } else {
+              fallbackWebClipboard();
+            }
+          }).catch(() => {
+            fallbackWebClipboard();
+          });
+      } else {
+        fallbackWebClipboard();
+      }
+    }
+
+    btnScanClipboard.addEventListener("click", triggerScanClipboard);
+
+    // Global Paste (Ctrl+V) Dinleyicisi
+    document.addEventListener("paste", (e) => {
+      const view = document.querySelector('.module-view[data-module="qr_tarayici"]');
+      if (!view || view.offsetParent === null) return;
+
+      const activeTag = document.activeElement ? document.activeElement.tagName.toLowerCase() : "";
+      const isEditable = activeTag === "input" || activeTag === "textarea";
+
+      const items = e.clipboardData && e.clipboardData.items;
+      if (items) {
+        for (let i = 0; i < items.length; i++) {
+          if (items[i].type.indexOf("image") !== -1) {
+            e.preventDefault();
+            const file = items[i].getAsFile();
+            if (file) {
+              const reader = new FileReader();
+              reader.onload = (ev) => {
+                scanImageDataUrl(ev.target.result, "Panodan Yapıştırılan Görsel");
+              };
+              reader.readAsDataURL(file);
+              return;
+            }
+          }
+        }
+      }
+
+      if (!isEditable) {
+        e.preventDefault();
+        triggerScanClipboard();
+      }
+    });
+
+    // Modül içi özel yapıştırma olayı
+    window.addEventListener("module-paste", (ev) => {
+      if (ev.detail && ev.detail.moduleId === "qr_tarayici") {
+        triggerScanClipboard();
+      }
+    });
+
+    async function fallbackWebClipboard() {
+      try {
+        if (!navigator.clipboard || !navigator.clipboard.read) {
+          window.App.showToast("Panoda geçerli bir görsel bulunamadı.", "warning");
+          return;
+        }
+
+        const items = await navigator.clipboard.read();
+        let foundImage = false;
+
+        for (const item of items) {
+          for (const type of item.types) {
+            if (type.startsWith("image/")) {
+              foundImage = true;
+              const blob = await item.getType(type);
+              const reader = new FileReader();
+              reader.onload = (e) => {
+                scanImageDataUrl(e.target.result, "Web Panosu");
+              };
+              reader.readAsDataURL(blob);
+              return;
+            }
+          }
+        }
+
+        if (!foundImage) {
+          const text = await navigator.clipboard.readText();
+          if (text && (text.startsWith("http") || text.length > 5)) {
+            window.App.showToast("Panoda görsel değil metin bulundu.", "info");
+            displayResult(text, "Panodan Alınan Metin", null);
+          } else {
+            window.App.showToast("Panoda herhangi bir QR görseli bulunamadı. Lütfen bir resmi kopyalayın.", "warning");
+          }
+        }
+      } catch (err) {
+        window.App.showToast("Panoya erişilemedi: " + err, "warning");
+      }
+    }
+
+    // 3. CANLI KAMERA İLE TARA
+    btnScanCameraWeb.addEventListener("click", () => {
+      startWebCamera();
+    });
+
+    btnStopCamera.addEventListener("click", () => {
+      stopWebCamera();
+    });
+
+    btnScanCameraNative.addEventListener("click", () => {
+      stopWebCamera();
+      window.App.showToast("Kamera başlatılıyor... (Kapatmak için ESC tuşuna basın)", "info");
+      if (window.App && window.App.callAction) {
+        window.App.callAction("qr_tarayici", "scan_camera_native")
+          .then((res) => {
+            if (res.success && res.data && res.data.success) {
+              displayResult(res.data.text, "Canlı Kamera (OpenCV)", null);
+            } else if (res.data && res.data.cancelled) {
+              window.App.showToast("Kamera taraması kapatıldı.", "info");
+            } else if (res.data && res.data.error) {
+              window.App.showToast("Kamera hatası: " + res.data.error, "error");
+            }
+          }).catch((err) => {
+            window.App.showToast("Kamera çalıştırılamadı: " + err, "error");
+          });
+      }
+    });
+
+    async function startWebCamera() {
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          window.App.showToast("Web kamerası desteklenmiyor, OpenCV kamerası açılıyor...", "warning");
+          btnScanCameraNative.click();
+          return;
+        }
+
+        cameraStreamPanel.style.display = "flex";
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } }
+        });
+        cameraVideo.srcObject = mediaStream;
+
+        // Kare yakalama döngüsü (200ms periyotta, tıkanıklık önleyici korumalı)
+        isProcessingFrame = false;
+        cameraScanInterval = setInterval(captureAndScanFrame, 200);
+        window.App.showToast("Kamera aktif. QR kodu vizöre gösterin.", "info");
+      } catch (err) {
+        console.warn("getUserMedia hatası, yerel kamera deneniyor:", err);
+        cameraStreamPanel.style.display = "none";
+        window.App.showToast("Tarayıcı kamerası açılamadı, yerel OpenCV kamera açılıyor...", "info");
+        btnScanCameraNative.click();
+      }
+    }
+
+    function stopWebCamera() {
+      if (cameraScanInterval) {
+        clearInterval(cameraScanInterval);
+        cameraScanInterval = null;
+      }
+      if (mediaStream) {
+        mediaStream.getTracks().forEach((track) => track.stop());
+        mediaStream = null;
+      }
+      cameraVideo.srcObject = null;
+      cameraStreamPanel.style.display = "none";
+      isProcessingFrame = false;
+    }
+
+    async function captureAndScanFrame() {
+      if (isProcessingFrame) return;
+      if (!cameraVideo || cameraVideo.readyState < 2) return;
+      const w = cameraVideo.videoWidth;
+      const h = cameraVideo.videoHeight;
+      if (!w || !h) return;
+
+      isProcessingFrame = true;
+
+      // 1. Tarayıcı donanım hızlandırmalı BarcodeDetector API varsa doğrudan kontrol et
+      if (barcodeDetector) {
+        try {
+          const barcodes = await barcodeDetector.detect(cameraVideo);
+          if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
+            stopWebCamera();
+            playScanBeep();
+            displayResult(barcodes[0].rawValue, "Canlı Kamera (Webcam)", null);
+            isProcessingFrame = false;
+            return;
+          }
+        } catch (e) {}
+      }
+
+      // 2. Python OpenCV arka yüzüne hafifletilmiş kare gönder
+      try {
+        const maxDim = 640;
+        let nw = w, nh = h;
+        if (Math.max(w, h) > maxDim) {
+          const scale = maxDim / Math.max(w, h);
+          nw = Math.round(w * scale);
+          nh = Math.round(h * scale);
+        }
+
+        cameraFrameCanvas.width = nw;
+        cameraFrameCanvas.height = nh;
+        const ctx = cameraFrameCanvas.getContext("2d");
+        ctx.drawImage(cameraVideo, 0, 0, nw, nh);
+
+        const dataUrl = cameraFrameCanvas.toDataURL("image/jpeg", 0.75);
+
+        if (window.App && window.App.callAction) {
+          const res = await window.App.callAction("qr_tarayici", "scan_image_data", { data_url: dataUrl });
+          if (res && res.success && res.data && res.data.success) {
+            stopWebCamera();
+            playScanBeep();
+            displayResult(res.data.text, "Canlı Kamera (Webcam)", res.data.thumbnail || dataUrl);
+          }
+        }
+      } catch (err) {
+        console.warn("Kamera kare işleme hatası:", err);
+      } finally {
+        isProcessingFrame = false;
+      }
+    }
+
+    // Başarılı tarama bildirim sesi (Web Audio API)
+    function playScanBeep() {
+      try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.15);
+      } catch (e) {}
+    }
+
+    // SONUCU GÖRÜNTÜLEME
+    function displayResult(text, source, thumbnail) {
+      resultText.value = text;
+      resultBadge.textContent = "✓ Başarıyla Taranarak Çözüldü";
+      resultBadge.className = "result-status-badge success";
+
+      // Tip Tespiti
+      resultType.style.display = "inline-block";
+      if (text.startsWith("http://") || text.startsWith("https://")) {
+        resultType.textContent = "WEB BAĞLANTISI";
+        btnOpenUrl.style.display = "inline-flex";
+        btnOpenUrl.href = text;
+      } else if (text.startsWith("WIFI:")) {
+        resultType.textContent = "WI-FI AĞI";
+        btnOpenUrl.style.display = "none";
+      } else if (text.startsWith("mailto:")) {
+        resultType.textContent = "E-POSTA";
+        btnOpenUrl.style.display = "inline-flex";
+        btnOpenUrl.href = text;
+      } else if (text.includes("VCARD")) {
+        resultType.textContent = "KİŞİ KARTI (VCARD)";
+        btnOpenUrl.style.display = "none";
+      } else {
+        resultType.textContent = "METİN";
+        btnOpenUrl.style.display = "none";
+      }
+
+      resultActions.style.display = "flex";
+      resultFooterMeta.style.display = "flex";
+      metaChars.textContent = `${text.length} karakter`;
+      metaSource.textContent = `Kaynak: ${source}`;
+      metaTime.textContent = `Tarama: ${new Date().toLocaleTimeString()}`;
+
+      if (thumbnail) {
+        resultThumbImg.src = thumbnail;
+        resultThumbWrap.style.display = "flex";
+        thumbFilename.textContent = source.split("(")[0].trim();
+      } else {
+        resultThumbWrap.style.display = "none";
+      }
+
+      window.App.showToast("QR Kod başarıyla okundu!", "success");
+      window.App.announce("QR Kod içeriği okundu: " + text.substring(0, 50));
+    }
+
+    function showThumbnailOnly(thumbnail, label) {
+      resultThumbImg.src = thumbnail;
+      resultThumbWrap.style.display = "flex";
+      thumbFilename.textContent = label || "Yüklenen Resim";
+    }
+
+    // KOPYALA BUTONU
+    btnCopyResult.addEventListener("click", () => {
+      const text = resultText.value;
+      if (!text) {
+        window.App.showToast("Kopyalanacak içerik yok!", "warning");
+        return;
+      }
+      navigator.clipboard.writeText(text).then(() => {
+        copyBtnText.textContent = "✓ Kopyalandı!";
+        window.App.showToast("QR kod çıktısı panoya kopyalandı!", "success");
+        window.App.announce("İçerik panoya kopyalandı");
+        setTimeout(() => {
+          copyBtnText.textContent = "Metni Kopyala";
+        }, 2000);
+      }).catch(() => {
+        window.App.showToast("Panoya kopyalama başarısız oldu.", "error");
+      });
+    });
+
+    // TEMİZLE BUTONU
+    btnClear.addEventListener("click", () => {
+      stopWebCamera();
+      resultText.value = "";
+      resultBadge.textContent = "Bekleniyor";
+      resultBadge.className = "result-status-badge";
+      resultType.style.display = "none";
+      resultActions.style.display = "none";
+      resultFooterMeta.style.display = "none";
+      resultThumbWrap.style.display = "none";
+      resultThumbImg.src = "";
+      window.App.showToast("Tarayıcı temizlendi.", "info");
+    });
+  })();
+</script>

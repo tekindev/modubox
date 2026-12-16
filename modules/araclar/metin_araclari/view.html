@@ -1,0 +1,262 @@
+<div class="module-view" data-module="metin_araclari">
+  <div class="module-header">
+    <div class="module-title-group">
+      <span class="module-icon-badge" aria-hidden="true"></span>
+      <div>
+        <h2 class="module-title" id="module-heading">Metin Araçları</h2>
+        <p class="module-subtitle">Kelime sayacı, büyük/küçük harf dönüşümleri ve metin düzenleme araçları</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn btn-secondary" id="btn-copy" aria-label="Metni Panoya Kopyala" title="Panoya Kopyala">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 1H4C2.9 1 2 1.9 2 3v14h2V3h12V1zm3 4H8C6.9 5 6 5.9 6 7v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+        <span>Kopyala</span>
+      </button>
+      <button type="button" class="btn btn-danger" id="btn-clear" aria-label="Metin Kutusunu Temizle" title="Metni Temizle">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        <span>Temizle</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Canlı İstatistikler Grid -->
+  <section class="stats-panel" aria-label="Metin İstatistikleri">
+    <div class="stat-card" tabindex="0" aria-label="Kelime Sayısı">
+      <span class="stat-label">Kelime</span>
+      <span class="stat-value" id="stat-words">0</span>
+    </div>
+    <div class="stat-card" tabindex="0" aria-label="Karakter Sayısı (Boşluklu)">
+      <span class="stat-label">Karakter</span>
+      <span class="stat-value" id="stat-chars">0</span>
+    </div>
+    <div class="stat-card" tabindex="0" aria-label="Boşluksuz Karakter Sayısı">
+      <span class="stat-label">Boşluksuz</span>
+      <span class="stat-value" id="stat-chars-nospace">0</span>
+    </div>
+    <div class="stat-card" tabindex="0" aria-label="Satır Sayısı">
+      <span class="stat-label">Satır</span>
+      <span class="stat-value" id="stat-lines">0</span>
+    </div>
+    <div class="stat-card" tabindex="0" aria-label="Cümle Sayısı">
+      <span class="stat-label">Cümle</span>
+      <span class="stat-value" id="stat-sentences">0</span>
+    </div>
+    <div class="stat-card" tabindex="0" aria-label="Tahmini Okuma Süresi">
+      <span class="stat-label">Okuma Süresi</span>
+      <span class="stat-value" id="stat-reading-time">0 sn</span>
+    </div>
+  </section>
+
+  <!-- Ana Metin Giriş Alanı -->
+  <div class="input-group">
+    <label for="text-input" class="input-label">
+      <span>Girdi Metni</span>
+      <span class="input-hint" id="input-hint">Yazmaya başladığınızda analizler anlık hesaplanır</span>
+    </label>
+    <textarea 
+      id="text-input" 
+      class="text-area-main" 
+      rows="10" 
+      placeholder="Analiz etmek veya dönüştürmek istediğiniz metni buraya yazın veya yapıştırın..." 
+      aria-describedby="input-hint"
+      spellcheck="false"
+      autofocus
+    ></textarea>
+  </div>
+
+  <!-- Dönüştürme Butonları -->
+  <fieldset class="action-fieldset">
+    <legend class="fieldset-legend">Dönüştürme İşlemleri</legend>
+    <div class="button-grid" role="group" aria-label="Metin Dönüştürme Seçenekleri">
+      <button type="button" class="btn btn-action" data-action="convert_case" data-mode="upper" aria-label="Tümünü Büyük Harfe Çevir">
+        BÜYÜK HARF
+      </button>
+      <button type="button" class="btn btn-action" data-action="convert_case" data-mode="lower" aria-label="Tümünü Küçük Harfe Çevir">
+        küçük harf
+      </button>
+      <button type="button" class="btn btn-action" data-action="convert_case" data-mode="title" aria-label="Kelimelerin Baş Harflerini Büyüt">
+        Başlık Düzeni
+      </button>
+      <button type="button" class="btn btn-action" data-action="convert_case" data-mode="sentence" aria-label="Cümlelerin Baş Harflerini Büyüt">
+        Cümle düzeni
+      </button>
+      <button type="button" class="btn btn-action" data-action="convert_case" data-mode="reverse" aria-label="Metni Ters Çevir">
+        Ters Çevir
+      </button>
+      <button type="button" class="btn btn-action" data-action="convert_case" data-mode="clean_whitespace" aria-label="Gereksiz Boşluk ve Boş Satırları Temizle">
+        Boşlukları Temizle
+      </button>
+      <button type="button" class="btn btn-action" data-action="convert_case" data-mode="slugify" aria-label="Metni Web Uyumlu Slug Bağlantıya Dönüştür">
+        Slugify (url-link)
+      </button>
+    </div>
+  </fieldset>
+
+  <!-- Bul ve Değiştir Paneli -->
+  <details class="collapsible-panel" id="search-replace-panel">
+    <summary class="collapsible-summary" aria-label="Bul ve Değiştir Bölümünü Genişlet/Daralt">
+      <span class="summary-title">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        Bul ve Değiştir
+      </span>
+      <span class="summary-arrow" aria-hidden="true">▼</span>
+    </summary>
+    <div class="panel-content">
+      <div class="search-replace-grid">
+        <div class="form-field">
+          <label for="find-text" class="field-label">Aranacak Kelime / İfade</label>
+          <input type="text" id="find-text" class="text-input-field" placeholder="Örn: elma" />
+        </div>
+        <div class="form-field">
+          <label for="replace-text" class="field-label">Yeni Değer</label>
+          <input type="text" id="replace-text" class="text-input-field" placeholder="Örn: armut" />
+        </div>
+      </div>
+      <div class="search-replace-footer">
+        <label class="checkbox-container">
+          <input type="checkbox" id="match-case-chk" />
+          <span class="custom-checkbox"></span>
+          <span>Büyük/Küçük Harfe Duyarlı</span>
+        </label>
+        <button type="button" class="btn btn-primary" id="btn-search-replace" aria-label="Bul ve Değiştir İşlemini Başlat">
+          Tümünü Değiştir
+        </button>
+      </div>
+    </div>
+  </details>
+</div>
+
+<script>
+  // Metin Araçları dinamik arayüz scripti
+  (function initMetinAraclari() {
+    const textInput = document.getElementById("text-input");
+    const statWords = document.getElementById("stat-words");
+    const statChars = document.getElementById("stat-chars");
+    const statCharsNoSpace = document.getElementById("stat-chars-nospace");
+    const statLines = document.getElementById("stat-lines");
+    const statSentences = document.getElementById("stat-sentences");
+    const statReadingTime = document.getElementById("stat-reading-time");
+    const btnCopy = document.getElementById("btn-copy");
+    const btnClear = document.getElementById("btn-clear");
+    const btnSearchReplace = document.getElementById("btn-search-replace");
+    const findText = document.getElementById("find-text");
+    const replaceText = document.getElementById("replace-text");
+    const matchCaseChk = document.getElementById("match-case-chk");
+
+    let debounceTimer = null;
+
+    function updateStats() {
+      const text = textInput.value;
+      if (!window.App || !window.App.callAction) return;
+
+      window.App.callAction("metin_araclari", "analyze_text", { text: text })
+        .then((res) => {
+          if (res.success && res.data) {
+            const d = res.data;
+            statWords.textContent = d.words.toLocaleString("tr-TR");
+            statChars.textContent = d.characters.toLocaleString("tr-TR");
+            statCharsNoSpace.textContent = d.characters_no_spaces.toLocaleString("tr-TR");
+            statLines.textContent = d.lines.toLocaleString("tr-TR");
+            statSentences.textContent = d.sentences.toLocaleString("tr-TR");
+            if (d.reading_time_minutes > 0) {
+              statReadingTime.textContent = d.reading_time_minutes + " dk " + d.reading_time_seconds + " sn";
+            } else {
+              statReadingTime.textContent = d.reading_time_seconds + " sn";
+            }
+          }
+        })
+        .catch((err) => console.error("Stats error:", err));
+    }
+
+    textInput.addEventListener("input", () => {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(updateStats, 150);
+    });
+
+    // Dönüştürme butonları
+    document.querySelectorAll(".btn-action").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mode = btn.dataset.mode;
+        const text = textInput.value;
+        if (!text) {
+          window.App.showToast("Lütfen önce bir metin girin!", "warning");
+          return;
+        }
+        window.App.callAction("metin_araclari", "convert_case", { text: text, mode: mode })
+          .then((res) => {
+            if (res.success && res.data !== undefined) {
+              textInput.value = res.data;
+              updateStats();
+              window.App.showToast("Metin başarıyla dönüştürüldü.", "success");
+              window.App.announce("Metin dönüştürüldü");
+            }
+          })
+          .catch((err) => {
+            window.App.showToast("Dönüştürme hatası: " + err, "error");
+          });
+      });
+    });
+
+    // Kopyala
+    btnCopy.addEventListener("click", () => {
+      const text = textInput.value;
+      if (!text) {
+        window.App.showToast("Kopyalanacak metin yok!", "warning");
+        return;
+      }
+      navigator.clipboard.writeText(text).then(() => {
+        window.App.showToast("Metin panoya kopyalandı!", "success");
+        window.App.announce("Metin panoya kopyalandı");
+      }).catch(() => {
+        window.App.showToast("Panoya kopyalama başarısız oldu.", "error");
+      });
+    });
+
+    // Temizle
+    btnClear.addEventListener("click", () => {
+      textInput.value = "";
+      updateStats();
+      textInput.focus();
+      window.App.showToast("Metin temizlendi.", "info");
+      window.App.announce("Metin temizlendi");
+    });
+
+    // Bul ve Değiştir
+    if (btnSearchReplace) {
+      btnSearchReplace.addEventListener("click", () => {
+        const text = textInput.value;
+        const findStr = findText.value;
+        const replaceStr = replaceText.value;
+        const matchCase = matchCaseChk.checked;
+
+        if (!text) {
+          window.App.showToast("İşlem yapılacak metin boş!", "warning");
+          return;
+        }
+        if (!findStr) {
+          window.App.showToast("Lütfen aranacak ifadeyi girin!", "warning");
+          return;
+        }
+
+        window.App.callAction("metin_araclari", "search_and_replace", {
+          text: text,
+          find_str: findStr,
+          replace_str: replaceStr,
+          match_case: matchCase
+        }).then((res) => {
+          if (res.success && res.data !== undefined) {
+            textInput.value = res.data;
+            updateStats();
+            window.App.showToast("Bul ve değiştir uygulandı.", "success");
+            window.App.announce("Bul ve değiştir işlemi tamamlandı");
+          }
+        }).catch((err) => {
+          window.App.showToast("İşlem sırasında hata: " + err, "error");
+        });
+      });
+    }
+
+    // İlk yükleme istatistiği
+    setTimeout(updateStats, 100);
+  })();
+</script>

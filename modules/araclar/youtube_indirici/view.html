@@ -1,0 +1,1392 @@
+<div class="module-view yt-downloader" data-module="youtube_indirici">
+  <style>
+    /* YouTube İndirici Modül Stilleri */
+    .yt-downloader {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow-y: auto;
+      padding: 24px;
+      gap: 20px;
+      color: var(--text-normal);
+      font-family: var(--font-main);
+    }
+
+    .yt-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 16px;
+    }
+
+    .yt-title-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .yt-icon-badge {
+      font-size: 32px;
+      background: rgba(237, 66, 69, 0.15);
+      border: 1px solid rgba(237, 66, 69, 0.3);
+      width: 52px;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-lg);
+    }
+
+    .yt-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-header);
+      margin-bottom: 4px;
+    }
+
+    .yt-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* URL Giriş Barı */
+    .yt-url-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .yt-input-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .yt-input-wrapper {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+    }
+
+    .yt-url-input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-normal);
+      padding: 12px 42px 12px 16px;
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .yt-url-input:focus {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 2px rgba(88, 101, 242, 0.25);
+    }
+
+    .yt-input-clear-btn {
+      position: absolute;
+      right: 12px;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 16px;
+      display: none;
+      padding: 4px;
+      border-radius: 50%;
+    }
+
+    .yt-input-clear-btn:hover {
+      color: var(--text-header);
+    }
+
+    .yt-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 13px;
+      padding: 11px 18px;
+      border-radius: var(--radius-md);
+      border: none;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .yt-btn-primary {
+      background: var(--brand);
+      color: #ffffff;
+    }
+
+    .yt-btn-primary:hover:not(:disabled) {
+      background: var(--brand-hover);
+    }
+
+    .yt-btn-secondary {
+      background: var(--bg-hover);
+      color: var(--text-normal);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .yt-btn-secondary:hover:not(:disabled) {
+      background: var(--bg-active);
+      color: var(--text-header);
+    }
+
+    .yt-btn-danger {
+      background: rgba(237, 66, 69, 0.2);
+      color: #ed4245;
+      border: 1px solid rgba(237, 66, 69, 0.4);
+    }
+
+    .yt-btn-danger:hover:not(:disabled) {
+      background: #ed4245;
+      color: #ffffff;
+    }
+
+    .yt-btn-success {
+      background: rgba(59, 165, 92, 0.2);
+      color: #3ba55c;
+      border: 1px solid rgba(59, 165, 92, 0.4);
+    }
+
+    .yt-btn-success:hover:not(:disabled) {
+      background: #3ba55c;
+      color: #ffffff;
+    }
+
+    .yt-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Boş / Rehber Durum */
+    .yt-empty-state {
+      background: var(--bg-secondary);
+      border: 2px dashed var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 48px 24px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .yt-empty-icon {
+      font-size: 48px;
+      opacity: 0.7;
+    }
+
+    .yt-empty-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-header);
+    }
+
+    .yt-empty-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      max-width: 500px;
+      line-height: 1.6;
+    }
+
+    /* Yükleniyor Paneli */
+    .yt-loading-panel {
+      display: none;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      text-align: center;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .yt-spinner {
+      width: 38px;
+      height: 38px;
+      border: 3px solid rgba(88, 101, 242, 0.2);
+      border-top-color: var(--brand);
+      border-radius: 50%;
+      animation: yt-spin 0.8s linear infinite;
+    }
+
+    @keyframes yt-spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Video / Playlist Listesi Alanı */
+    .yt-results-panel {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .yt-list-header {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .yt-list-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .yt-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--brand-light);
+      color: var(--brand);
+      border: 1px solid rgba(88, 101, 242, 0.3);
+    }
+
+    .yt-list-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-header);
+      max-width: 450px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .yt-selection-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .yt-count-label {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-right: 4px;
+    }
+
+    /* Video Kartları Grid / Listesi */
+    .yt-video-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 380px;
+      overflow-y: auto;
+      padding-right: 6px;
+    }
+
+    .yt-video-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+
+    .yt-video-card:hover {
+      border-color: rgba(88, 101, 242, 0.4);
+      background: var(--bg-hover);
+    }
+
+    .yt-video-card.selected {
+      border-color: rgba(88, 101, 242, 0.6);
+      background: rgba(88, 101, 242, 0.08);
+    }
+
+    .yt-checkbox {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--brand);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .yt-thumb-wrapper {
+      position: relative;
+      width: 110px;
+      height: 62px;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: #000;
+      flex-shrink: 0;
+    }
+
+    .yt-thumb-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .yt-thumb-duration {
+      position: absolute;
+      bottom: 4px;
+      right: 4px;
+      background: rgba(0, 0, 0, 0.8);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 5px;
+      border-radius: 3px;
+      letter-spacing: 0.5px;
+    }
+
+    .yt-video-info {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .yt-video-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-header);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .yt-video-channel {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .yt-item-index {
+      background: var(--bg-tertiary);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: var(--radius-sm);
+    }
+
+    .yt-preview-btn {
+      padding: 6px 12px;
+      font-size: 12px;
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-normal);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .yt-preview-btn:hover {
+      background: var(--brand);
+      color: #ffffff;
+      border-color: var(--brand);
+    }
+
+    /* Alt İndirme Paneli (Ayarlar & İndir) */
+    .yt-download-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .yt-options-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
+
+    .yt-option-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .yt-option-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .yt-select {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-normal);
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+
+    .yt-select:focus {
+      border-color: var(--brand);
+    }
+
+    .yt-folder-picker {
+      display: flex;
+      gap: 8px;
+    }
+
+    .yt-folder-input {
+      flex: 1;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-normal);
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      outline: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .yt-action-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 16px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .yt-selected-summary {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-normal);
+    }
+
+    /* Canlı İlerleme Paneli */
+    .yt-progress-panel {
+      display: none;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .yt-progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .yt-progress-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-header);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .yt-progress-stats {
+      display: flex;
+      gap: 14px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .yt-progress-bar-container {
+      width: 100%;
+      height: 10px;
+      background: var(--bg-tertiary);
+      border-radius: var(--radius-full);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .yt-progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #5865F2, #3ba55c);
+      border-radius: var(--radius-full);
+      transition: width 0.25s ease;
+    }
+
+    .yt-current-file-text {
+      font-size: 13px;
+      color: var(--text-interactive);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .yt-log-accordion {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .yt-log-header {
+      padding: 8px 14px;
+      font-size: 12px;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      user-select: none;
+    }
+
+    .yt-log-header:hover {
+      color: var(--text-header);
+    }
+
+    .yt-log-content {
+      max-height: 120px;
+      overflow-y: auto;
+      padding: 10px 14px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.5;
+      display: none;
+      background: #141517;
+    }
+
+    /* Önizleme Modalı */
+    .yt-modal-backdrop {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(4px);
+      z-index: 10000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .yt-modal-content {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 780px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      animation: yt-pop 0.2s ease-out;
+    }
+
+    @keyframes yt-pop {
+      from { transform: scale(0.95); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .yt-modal-header {
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .yt-modal-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-header);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 650px;
+    }
+
+    .yt-modal-close {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 20px;
+      cursor: pointer;
+      line-height: 1;
+      padding: 4px;
+      border-radius: var(--radius-sm);
+    }
+
+    .yt-modal-close:hover {
+      color: var(--text-header);
+      background: var(--bg-hover);
+    }
+
+    .yt-player-container {
+      position: relative;
+      width: 100%;
+      padding-top: 56.25%; /* 16:9 Aspect Ratio */
+      background: #000;
+    }
+
+    .yt-player-iframe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+
+    .yt-modal-footer {
+      padding: 12px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-tertiary);
+      border-top: 1px solid var(--border-subtle);
+    }
+  </style>
+
+  <!-- Modül Başlığı -->
+  <header class="yt-header">
+    <div class="yt-title-group">
+      <div class="yt-icon-badge" aria-hidden="true"></div>
+      <div>
+        <h2 class="yt-title">YouTube İndirici</h2>
+        <p class="yt-subtitle">Tekil video veya oynatma listesi indirme, önizleme, MP3/MP4 format ve kalite seçenekleri</p>
+      </div>
+    </div>
+  </header>
+
+  <!-- URL Giriş Alanı -->
+  <section class="yt-url-card">
+    <div class="yt-input-row">
+      <div class="yt-input-wrapper">
+        <input 
+          type="text" 
+          id="yt-url-input" 
+          class="yt-url-input" 
+          placeholder="YouTube video veya oynatma listesi linkini yapıştırın... (örn: https://www.youtube.com/watch?v=... veya playlist?list=...)"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button type="button" id="yt-btn-clear-input" class="yt-input-clear-btn" title="Bağlantıyı Temizle">✕</button>
+      </div>
+      <button type="button" id="yt-btn-paste" class="yt-btn yt-btn-secondary" title="Panodan Yapıştır">
+        Yapıştır
+      </button>
+      <button type="button" id="yt-btn-fetch" class="yt-btn yt-btn-primary">
+        Bilgileri Getir
+      </button>
+    </div>
+  </section>
+
+  <!-- Boş Durum Rehberi -->
+  <div id="yt-empty-state" class="yt-empty-state">
+    <div class="yt-empty-icon" aria-hidden="true"></div>
+    <div class="yt-empty-title">YouTube Video veya Oynatma Listesi Ekleyin</div>
+    <div class="yt-empty-desc">
+      Yukarıdaki kutuya bir YouTube bağlantısı yapıştırın ve <strong>"Bilgileri Getir"</strong> butonuna tıklayın.
+      Oynatma listesi girildiğinde tüm videolar listelenecek, hepsi varsayılan olarak seçili gelecek ve dilediğiniz format/kalitede indirebileceksiniz.
+    </div>
+  </div>
+
+  <!-- Yükleniyor Paneli -->
+  <div id="yt-loading-panel" class="yt-loading-panel">
+    <div class="yt-spinner" aria-hidden="true"></div>
+    <div style="font-size: 15px; font-weight: 600; color: var(--text-header);">YouTube Bilgileri Çözümleniyor...</div>
+    <div style="font-size: 13px; color: var(--text-muted);">Video veya oynatma listesi ayrıntıları taranıyor, lütfen bekleyin.</div>
+  </div>
+
+  <!-- Sonuçlar ve Video Listesi Paneli -->
+  <section id="yt-results-panel" class="yt-results-panel">
+    <!-- Liste Üst Çubuğu -->
+    <div class="yt-list-header">
+      <div class="yt-list-meta">
+        <span class="yt-badge" id="yt-badge-type">Oynatma Listesi</span>
+        <span class="yt-list-title" id="yt-list-title">Liste Başlığı</span>
+      </div>
+      <div class="yt-selection-actions">
+        <span class="yt-count-label" id="yt-selected-count-label">0 / 0 Seçili</span>
+        <button type="button" id="yt-btn-select-all" class="yt-btn yt-btn-secondary" style="padding: 6px 12px; font-size: 12px;">
+          ✓ Tümünü İşaretle
+        </button>
+        <button type="button" id="yt-btn-deselect-all" class="yt-btn yt-btn-secondary" style="padding: 6px 12px; font-size: 12px;">
+          ✕ Tümünü Kaldır
+        </button>
+      </div>
+    </div>
+
+    <!-- Video Kartları -->
+    <div class="yt-video-grid" id="yt-video-grid">
+      <!-- Dinamik video kartları JavaScript ile eklenecektir -->
+    </div>
+
+    <!-- İndirme Ayarları ve Aksiyon Kartı -->
+    <div class="yt-download-card">
+      <div class="yt-options-grid">
+        <!-- Format Seçimi -->
+        <div class="yt-option-box">
+          <label class="yt-option-label" for="yt-format-select">Format</label>
+          <select id="yt-format-select" class="yt-select">
+            <option value="mp4" selected>MP4 (Video)</option>
+            <option value="mp3">MP3 (Ses / Müzik)</option>
+            <option value="mkv">MKV (Video)</option>
+            <option value="m4a">M4A (Ses)</option>
+            <option value="webm">WEBM (Video)</option>
+            <option value="wav">WAV (Kayıpsız Ses)</option>
+          </select>
+        </div>
+
+        <!-- Kalite Seçimi -->
+        <div class="yt-option-box">
+          <label class="yt-option-label" for="yt-quality-select">Kalite / Çözünürlük</label>
+          <select id="yt-quality-select" class="yt-select">
+            <option value="best" selected>En Yüksek Kalite (Otomatik)</option>
+            <option value="2160p">4K UHD (2160p)</option>
+            <option value="1440p">2K QHD (1440p)</option>
+            <option value="1080p">1080p (Full HD)</option>
+            <option value="720p">720p (HD)</option>
+            <option value="480p">480p (SD)</option>
+            <option value="360p">360p (Düşük)</option>
+          </select>
+        </div>
+
+        <!-- İndirme Klasörü -->
+        <div class="yt-option-box" style="grid-column: span 2;">
+          <label class="yt-option-label">Kayıt Klasörü</label>
+          <div class="yt-folder-picker">
+            <input type="text" id="yt-folder-input" class="yt-folder-input" readonly />
+            <button type="button" id="yt-btn-browse-folder" class="yt-btn yt-btn-secondary">
+              Gözat...
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- İndirme Butonu Çubuğu -->
+      <div class="yt-action-bar">
+        <div class="yt-selected-summary" id="yt-action-summary">
+          0 video indirilmek üzere hazır
+        </div>
+        <button type="button" id="yt-btn-download" class="yt-btn yt-btn-primary" style="padding: 12px 28px; font-size: 14px;">
+          Seçili Videoları İndir
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Canlı İndirme & İlerleme Paneli -->
+  <section id="yt-progress-panel" class="yt-progress-panel">
+    <div class="yt-progress-header">
+      <div class="yt-progress-title">
+        <span class="yt-spinner" style="width: 20px; height: 20px; border-width: 2px;" id="yt-progress-spinner"></span>
+        <span id="yt-progress-status-text">İndiriliyor...</span>
+      </div>
+      <div class="yt-progress-stats">
+        <span id="yt-stat-speed">0 MiB/s</span>
+        <span id="yt-stat-eta">ETA: --:--</span>
+        <span id="yt-stat-overall">0 / 0</span>
+      </div>
+    </div>
+
+    <!-- İlerleme Çubuğu -->
+    <div class="yt-progress-bar-container">
+      <div id="yt-progress-bar-fill" class="yt-progress-bar-fill"></div>
+    </div>
+
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <div class="yt-current-file-text" id="yt-current-file-text">Dosya hazırlanıyor...</div>
+      <div style="display: flex; gap: 10px;">
+        <button type="button" id="yt-btn-cancel-download" class="yt-btn yt-btn-danger" style="padding: 6px 14px; font-size: 12px;">
+          İptal Et
+        </button>
+        <button type="button" id="yt-btn-open-folder" class="yt-btn yt-btn-success" style="padding: 6px 14px; font-size: 12px; display: none;">
+          Klasörü Aç
+        </button>
+      </div>
+    </div>
+
+    <!-- Konsol Log Akordeonu -->
+    <div class="yt-log-accordion">
+      <div class="yt-log-header" id="yt-log-header">
+        <span>İndirme Günlüğü (Konsol Çıktısı)</span>
+        <span id="yt-log-arrow">▼ Göster</span>
+      </div>
+      <div class="yt-log-content" id="yt-log-content"></div>
+    </div>
+  </section>
+
+  <!-- Video Önizleme Modalı -->
+  <div id="yt-preview-modal" class="yt-modal-backdrop">
+    <div class="yt-modal-content">
+      <div class="yt-modal-header">
+        <h3 class="yt-modal-title" id="yt-modal-title">Video Önizleme</h3>
+        <button type="button" id="yt-modal-close-btn" class="yt-modal-close" title="Kapat">✕</button>
+      </div>
+      <div class="yt-player-container">
+        <iframe 
+          id="yt-preview-iframe" 
+          class="yt-player-iframe" 
+          src="" 
+          title="YouTube Video Oynatıcı" 
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
+          allowfullscreen
+        ></iframe>
+      </div>
+      <div class="yt-modal-footer">
+        <span style="font-size: 12px; color: var(--text-muted);" id="yt-modal-footer-channel">YouTube Video Oynatıcı</span>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" id="yt-modal-btn-ffplay" class="yt-btn yt-btn-secondary" style="padding: 6px 12px; font-size: 12px;">
+            ffplay ile Aç
+          </button>
+          <button type="button" id="yt-modal-btn-close" class="yt-btn yt-btn-primary" style="padding: 6px 14px; font-size: 12px;">
+            Kapat
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const MODULE_ID = "youtube_indirici";
+
+      // DOM Elemanları
+      const urlInput = document.getElementById("yt-url-input");
+      const btnClearInput = document.getElementById("yt-btn-clear-input");
+      const btnPaste = document.getElementById("yt-btn-paste");
+      const btnFetch = document.getElementById("yt-btn-fetch");
+
+      const emptyState = document.getElementById("yt-empty-state");
+      const loadingPanel = document.getElementById("yt-loading-panel");
+      const resultsPanel = document.getElementById("yt-results-panel");
+
+      const badgeType = document.getElementById("yt-badge-type");
+      const listTitle = document.getElementById("yt-list-title");
+      const selectedCountLabel = document.getElementById("yt-selected-count-label");
+      const btnSelectAll = document.getElementById("yt-btn-select-all");
+      const btnDeselectAll = document.getElementById("yt-btn-deselect-all");
+      const videoGrid = document.getElementById("yt-video-grid");
+
+      const formatSelect = document.getElementById("yt-format-select");
+      const qualitySelect = document.getElementById("yt-quality-select");
+      const folderInput = document.getElementById("yt-folder-input");
+      const btnBrowseFolder = document.getElementById("yt-btn-browse-folder");
+
+      const actionSummary = document.getElementById("yt-action-summary");
+      const btnDownload = document.getElementById("yt-btn-download");
+
+      const progressPanel = document.getElementById("yt-progress-panel");
+      const progressSpinner = document.getElementById("yt-progress-spinner");
+      const progressStatusText = document.getElementById("yt-progress-status-text");
+      const statSpeed = document.getElementById("yt-stat-speed");
+      const statEta = document.getElementById("yt-stat-eta");
+      const statOverall = document.getElementById("yt-stat-overall");
+      const progressBarFill = document.getElementById("yt-progress-bar-fill");
+      const currentFileText = document.getElementById("yt-current-file-text");
+      const btnCancelDownload = document.getElementById("yt-btn-cancel-download");
+      const btnOpenFolder = document.getElementById("yt-btn-open-folder");
+
+      const logHeader = document.getElementById("yt-log-header");
+      const logContent = document.getElementById("yt-log-content");
+      const logArrow = document.getElementById("yt-log-arrow");
+
+      const previewModal = document.getElementById("yt-preview-modal");
+      const modalTitle = document.getElementById("yt-modal-title");
+      const modalIframe = document.getElementById("yt-preview-iframe");
+      const modalCloseBtn = document.getElementById("yt-modal-close-btn");
+      const modalBtnClose = document.getElementById("yt-modal-btn-close");
+      const modalBtnFfplay = document.getElementById("yt-modal-btn-ffplay");
+      const modalFooterChannel = document.getElementById("yt-modal-footer-channel");
+
+      // Modül Durumu
+      let currentData = null; // { is_playlist, title, videos: [...] }
+      let selectedVideoIds = new Set();
+      let activePreviewVideo = null;
+      let downloadPollInterval = null;
+
+      // Güvenilir Python Köprüsü Çağrısı
+      async function callAction(moduleId, action, params = {}) {
+        if (window.App && typeof window.App.callAction === "function") {
+          return await window.App.callAction(moduleId, action, params);
+        }
+        if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.call_module_action === "function") {
+          return await window.pywebview.api.call_module_action(moduleId, action, params);
+        }
+        throw new Error("Python arka ucu ile bağlantı kurulamadı. Lütfen uygulamayı kontrol edin.");
+      }
+
+      // Toast Bildirimi Göster
+      function notify(msg, type = "info") {
+        if (window.App && typeof window.App.showToast === "function") {
+          window.App.showToast(msg, type);
+        } else if (typeof showToast === "function") {
+          showToast(msg, type);
+        } else {
+          console.log(`[${type}] ${msg}`);
+        }
+      }
+
+      // Varsayılan klasörü yükle
+      async function initFolder() {
+        try {
+          const res = await callAction(MODULE_ID, "get_download_status");
+          if (res && res.data && res.data.output_dir) {
+            folderInput.value = res.data.output_dir;
+          }
+        } catch (e) {
+          setTimeout(async () => {
+            try {
+              const res = await callAction(MODULE_ID, "get_download_status");
+              if (res && res.data && res.data.output_dir) {
+                folderInput.value = res.data.output_dir;
+              }
+            } catch (err) {}
+          }, 500);
+        }
+      }
+      initFolder();
+
+      // URL input temizle butonu görünürlüğü
+      urlInput.addEventListener("input", () => {
+        btnClearInput.style.display = urlInput.value.trim() ? "block" : "none";
+      });
+
+      btnClearInput.addEventListener("click", () => {
+        urlInput.value = "";
+        btnClearInput.style.display = "none";
+        urlInput.focus();
+      });
+
+      // Panodan Yapıştır
+      btnPaste.addEventListener("click", async () => {
+        try {
+          const text = await navigator.clipboard.readText();
+          if (text) {
+            urlInput.value = text.trim();
+            btnClearInput.style.display = "block";
+            btnFetch.click();
+          }
+        } catch (e) {
+          notify("Pano içeriği okunamadı. Lütfen Ctrl+V ile yapıştırın.", "warning");
+        }
+      });
+
+      // Format değiştiğinde kalite seçeneklerini uyarla
+      formatSelect.addEventListener("change", () => {
+        const fmt = formatSelect.value;
+        const isAudio = ["mp3", "m4a", "wav"].includes(fmt);
+        qualitySelect.innerHTML = "";
+
+        if (isAudio) {
+          qualitySelect.innerHTML = `
+            <option value="best" selected>En Yüksek (320 kbps)</option>
+            <option value="192k">Yüksek (192 kbps)</option>
+            <option value="128k">Standart (128 kbps)</option>
+          `;
+        } else {
+          qualitySelect.innerHTML = `
+            <option value="best" selected>En Yüksek Kalite (Otomatik)</option>
+            <option value="2160p">4K UHD (2160p)</option>
+            <option value="1440p">2K QHD (1440p)</option>
+            <option value="1080p">1080p (Full HD)</option>
+            <option value="720p">720p (HD)</option>
+            <option value="480p">480p (SD)</option>
+            <option value="360p">360p (Düşük)</option>
+          `;
+        }
+      });
+
+      // Klasör Seçici Aç
+      btnBrowseFolder.addEventListener("click", async () => {
+        try {
+          const res = await callAction(MODULE_ID, "select_download_folder");
+          if (res && res.data && res.data.success && res.data.folder) {
+            folderInput.value = res.data.folder;
+            notify("Kayıt klasörü seçildi: " + res.data.folder, "success");
+          }
+        } catch (e) {
+          notify("Klasör seçilirken hata oluştu: " + e.message, "error");
+        }
+      });
+
+      // Bilgileri Getir Butonu
+      btnFetch.addEventListener("click", async () => {
+        let url = urlInput.value.trim();
+        if (!url) {
+          notify("Lütfen bir YouTube bağlantısı girin.", "warning");
+          urlInput.focus();
+          return;
+        }
+
+        // Tırnak işaretlerini temizle
+        if ((url.startsWith('"') && url.endsWith('"')) || (url.startsWith("'") && url.endsWith("'"))) {
+          url = url.slice(1, -1).trim();
+          urlInput.value = url;
+        }
+
+        emptyState.style.display = "none";
+        resultsPanel.style.display = "none";
+        loadingPanel.style.display = "flex";
+        btnFetch.disabled = true;
+
+        try {
+          const res = await callAction(MODULE_ID, "fetch_info", { url: url });
+          loadingPanel.style.display = "none";
+          btnFetch.disabled = false;
+
+          if (!res || !res.success || !res.data || !res.data.success) {
+            const err = (res && res.data && res.data.error) || (res && res.error) || "Video bilgileri alınamadı.";
+            notify(err, "error");
+            emptyState.style.display = "flex";
+            return;
+          }
+
+          currentData = res.data;
+          renderVideos();
+          resultsPanel.style.display = "flex";
+          notify(
+            currentData.is_playlist 
+              ? `Oynatma listesinden ${currentData.count} video getirildi.` 
+              : "Video bilgileri başarıyla getirildi.", 
+            "success"
+          );
+        } catch (e) {
+          loadingPanel.style.display = "none";
+          btnFetch.disabled = false;
+          emptyState.style.display = "flex";
+          notify("Hata: " + (e.message || e), "error");
+        }
+      });
+
+      // Enter tuşuna basıldığında fetch tetikle
+      urlInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          btnFetch.click();
+        }
+      });
+
+      // Videoları listele
+      function renderVideos() {
+        if (!currentData || !currentData.videos) return;
+
+        badgeType.textContent = currentData.is_playlist ? `Oynatma Listesi (${currentData.count} Video)` : "Tekil Video";
+        listTitle.textContent = currentData.title || "YouTube Videosu";
+
+        videoGrid.innerHTML = "";
+        selectedVideoIds.clear();
+
+        currentData.videos.forEach((video) => {
+          // İSTEK GEREĞİ: Hepsi varsayılan olarak işaretli olsun!
+          selectedVideoIds.add(video.id);
+
+          const card = document.createElement("div");
+          card.className = "yt-video-card selected";
+          card.setAttribute("data-id", video.id);
+
+          card.innerHTML = `
+            <input type="checkbox" class="yt-checkbox" checked data-id="${escapeHtml(video.id)}" title="Bu videoyu seç/kaldır" />
+            <div class="yt-thumb-wrapper">
+              <img src="${escapeHtml(video.thumbnail)}" alt="Thumbnail" class="yt-thumb-img" loading="lazy" onerror="this.src='https://i.ytimg.com/vi/${video.id}/mqdefault.jpg'" />
+              <span class="yt-thumb-duration">${escapeHtml(video.duration_formatted)}</span>
+            </div>
+            <div class="yt-video-info">
+              <div class="yt-video-name" title="${escapeHtml(video.title)}">${escapeHtml(video.title)}</div>
+              <div class="yt-video-channel">
+                <span class="yt-item-index">#${video.index}</span>
+                <span>${escapeHtml(video.uploader || "YouTube")}</span>
+              </div>
+            </div>
+            <button type="button" class="yt-preview-btn" data-id="${escapeHtml(video.id)}" title="Videoyu Önizle">
+              Önizle
+            </button>
+          `;
+
+          // Checkbox tıklama
+          const checkbox = card.querySelector(".yt-checkbox");
+          checkbox.addEventListener("click", (e) => {
+            e.stopPropagation();
+            toggleVideoSelection(video.id, checkbox.checked, card);
+          });
+
+          // Kart tıklama
+          card.addEventListener("click", (e) => {
+            if (e.target.closest(".yt-preview-btn")) return;
+            const newChecked = !checkbox.checked;
+            checkbox.checked = newChecked;
+            toggleVideoSelection(video.id, newChecked, card);
+          });
+
+          // Önizleme butonu
+          const previewBtn = card.querySelector(".yt-preview-btn");
+          previewBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            openPreview(video);
+          });
+
+          videoGrid.appendChild(card);
+        });
+
+        updateSelectionUI();
+      }
+
+      function toggleVideoSelection(id, isSelected, cardElement) {
+        if (isSelected) {
+          selectedVideoIds.add(id);
+          cardElement.classList.add("selected");
+        } else {
+          selectedVideoIds.delete(id);
+          cardElement.classList.remove("selected");
+        }
+        updateSelectionUI();
+      }
+
+      // Tümünü Seç Butonu
+      btnSelectAll.addEventListener("click", () => {
+        if (!currentData || !currentData.videos) return;
+        currentData.videos.forEach((v) => selectedVideoIds.add(v.id));
+        const checkboxes = videoGrid.querySelectorAll(".yt-checkbox");
+        const cards = videoGrid.querySelectorAll(".yt-video-card");
+        checkboxes.forEach((cb) => (cb.checked = true));
+        cards.forEach((c) => c.classList.add("selected"));
+        updateSelectionUI();
+      });
+
+      // Tümünün İşaretini Kaldır Butonu
+      btnDeselectAll.addEventListener("click", () => {
+        selectedVideoIds.clear();
+        const checkboxes = videoGrid.querySelectorAll(".yt-checkbox");
+        const cards = videoGrid.querySelectorAll(".yt-video-card");
+        checkboxes.forEach((cb) => (cb.checked = false));
+        cards.forEach((c) => c.classList.remove("selected"));
+        updateSelectionUI();
+      });
+
+      function updateSelectionUI() {
+        const total = currentData && currentData.videos ? currentData.videos.length : 0;
+        const selected = selectedVideoIds.size;
+
+        selectedCountLabel.textContent = `${selected} / ${total} Seçili`;
+        actionSummary.textContent = `${selected} video indirilmek üzere seçildi`;
+        btnDownload.disabled = selected === 0;
+        btnDownload.innerHTML = `Seçili Videoları İndir (${selected} Video)`;
+      }
+
+      // Önizleme Modalı Aç
+      function openPreview(video) {
+        activePreviewVideo = video;
+        modalTitle.textContent = video.title;
+        modalFooterChannel.textContent = `Kanal: ${video.uploader || "YouTube"} | Süre: ${video.duration_formatted}`;
+
+        // YouTube embed URL'si
+        modalIframe.src = `https://www.youtube-nocookie.com/embed/${video.id}?autoplay=1`;
+        previewModal.style.display = "flex";
+      }
+
+      // Önizleme Modalı Kapat
+      function closePreview() {
+        previewModal.style.display = "none";
+        modalIframe.src = ""; // Videonun arkada çalmasını durdur
+        activePreviewVideo = null;
+      }
+
+      modalCloseBtn.addEventListener("click", closePreview);
+      modalBtnClose.addEventListener("click", closePreview);
+      previewModal.addEventListener("click", (e) => {
+        if (e.target === previewModal) closePreview();
+      });
+
+      // ffplay ile Aç
+      modalBtnFfplay.addEventListener("click", async () => {
+        if (!activePreviewVideo) return;
+        try {
+          notify("ffplay ile başlatılıyor...", "info");
+          await callAction(MODULE_ID, "play_with_ffplay", { url: activePreviewVideo.url });
+        } catch (e) {
+          notify("ffplay başlatılamadı: " + e.message, "error");
+        }
+      });
+
+      // İndirmeyi Başlat
+      btnDownload.addEventListener("click", async () => {
+        if (!currentData || selectedVideoIds.size === 0) {
+          notify("Lütfen en az 1 video seçin.", "warning");
+          return;
+        }
+
+        const selectedItems = currentData.videos.filter((v) => selectedVideoIds.has(v.id));
+        const chosenFormat = formatSelect.value;
+        const chosenQuality = qualitySelect.value;
+        const chosenFolder = folderInput.value.trim() || "";
+
+        const options = {
+          format: chosenFormat,
+          quality: chosenQuality,
+          output_dir: chosenFolder,
+          is_playlist: Boolean(currentData && currentData.is_playlist),
+          playlist_title: (currentData && currentData.is_playlist) ? (currentData.title || "") : "",
+        };
+
+        btnDownload.disabled = true;
+        btnCancelDownload.style.display = "inline-flex";
+        btnOpenFolder.style.display = "none";
+        progressPanel.style.display = "flex";
+        progressBarFill.style.width = "0%";
+        progressStatusText.textContent = "İndirme başlatılıyor...";
+        progressSpinner.style.display = "inline-block";
+
+        try {
+          const res = await callAction(MODULE_ID, "start_download", {
+            items: selectedItems,
+            options: options,
+          });
+
+          if (!res || !res.data || !res.data.success) {
+            const err = (res && res.data && res.data.error) || "İndirme başlatılamadı.";
+            notify(err, "error");
+            btnDownload.disabled = false;
+            return;
+          }
+
+          notify(`${selectedItems.length} video için indirme işlemi başlatıldı.`, "success");
+          startStatusPolling();
+        } catch (e) {
+          btnDownload.disabled = false;
+          notify("Hata: " + (e.message || e), "error");
+        }
+      });
+
+      // İndirme Durumu Polling (400ms)
+      function startStatusPolling() {
+        if (downloadPollInterval) clearInterval(downloadPollInterval);
+
+        downloadPollInterval = setInterval(async () => {
+          try {
+            const res = await callAction(MODULE_ID, "get_download_status");
+            if (!res || !res.data) return;
+
+            const st = res.data;
+            updateProgressView(st);
+
+            if (st.status === "completed" || st.status === "cancelled" || st.status === "error") {
+              clearInterval(downloadPollInterval);
+              downloadPollInterval = null;
+              btnDownload.disabled = false;
+              btnCancelDownload.style.display = "none";
+              btnOpenFolder.style.display = "inline-flex";
+              progressSpinner.style.display = "none";
+
+              if (st.status === "completed") {
+                progressStatusText.textContent = "Tüm İndirmeler Tamamlandı!";
+                progressBarFill.style.width = "100%";
+                notify("Tüm seçili videolar başarıyla indirildi!", "success");
+              } else if (st.status === "cancelled") {
+                progressStatusText.textContent = "İndirme İptal Edildi.";
+                notify("İndirme işlemi iptal edildi.", "warning");
+              } else if (st.status === "error") {
+                progressStatusText.textContent = "İndirme Sırasında Hata Oluştu.";
+                notify("İndirme hatası: " + st.error_message, "error");
+              }
+            }
+          } catch (e) {
+            console.error("Status polling error:", e);
+          }
+        }, 400);
+      }
+
+      function updateProgressView(st) {
+        if (!st) return;
+
+        const currentPct = st.overall_percent || st.percent || 0;
+        progressBarFill.style.width = `${Math.min(100, Math.max(0, currentPct))}%`;
+
+        statSpeed.textContent = st.speed || "-- MiB/s";
+        statEta.textContent = st.eta ? `Kalan: ${st.eta}` : "ETA: --:--";
+        statOverall.textContent = `Video ${st.current_index || 0} / ${st.total_videos || 0}`;
+
+        if (st.status === "downloading") {
+          progressStatusText.textContent = `İndiriliyor: %${currentPct.toFixed(1)}`;
+          currentFileText.textContent = `[${st.current_index}/${st.total_videos}] ${st.current_title || ""}`;
+        }
+
+        // Konsol logları
+        if (st.logs && st.logs.length > 0) {
+          logContent.innerHTML = st.logs.map((l) => `<div>${escapeHtml(l)}</div>`).join("");
+          logContent.scrollTop = logContent.scrollHeight;
+        }
+      }
+
+      // İptal Butonu
+      btnCancelDownload.addEventListener("click", async () => {
+        try {
+          await callAction(MODULE_ID, "cancel_download");
+          notify("İndirme iptal ediliyor...", "warning");
+        } catch (e) {
+          notify("İptal edilirken hata oluştu: " + e.message, "error");
+        }
+      });
+
+      // Klasörü Aç Butonu
+      btnOpenFolder.addEventListener("click", async () => {
+        try {
+          const res = await callAction(MODULE_ID, "get_download_status");
+          const target = (res && res.data && res.data.output_dir) ? res.data.output_dir : folderInput.value.trim();
+          await callAction(MODULE_ID, "open_folder", { folder_path: target });
+        } catch (e) {
+          notify("Klasör açılamadı: " + e.message, "error");
+        }
+      });
+
+      // Log Akordeon Aç / Kapa
+      logHeader.addEventListener("click", () => {
+        const isOpen = logContent.style.display === "block";
+        logContent.style.display = isOpen ? "none" : "block";
+        logArrow.textContent = isOpen ? "▼ Göster" : "▲ Gizle";
+      });
+
+      function escapeHtml(text) {
+        if (!text) return "";
+        const div = document.createElement("div");
+        div.textContent = String(text);
+        return div.innerHTML;
+      }
+    })();
+  </script>
+</div>

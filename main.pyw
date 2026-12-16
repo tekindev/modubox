@@ -1,0 +1,495 @@
+"""
+Alet Çantası (Desktop Toolbox) - Ana Uygulama, Modül Yöneticisi ve Ayarlar
+Modern, genişletilebilir ve pywebview tabanlı masaüstü uygulaması.
+"""
+
+import sys
+import os
+import json
+import inspect
+import importlib.util
+from typing import Dict, Any, List, Optional
+import webview
+
+# Türkçe karakter duyarlı sıralama tablosu
+TR_ALPHABET = "abcçdefgğhıijklmnoöprsştuüvyz"
+TR_SORT_MAP = {char: idx for idx, char in enumerate(TR_ALPHABET)}
+
+
+def tr_sort_key(text: str) -> list:
+    """Türkçe alfabetik sıralama için sıralama anahtarı üretir."""
+    # Türkçe i/ı harf dönüşümü
+    cleaned = text.lower().replace("İ", "i").replace("I", "ı")
+    return [TR_SORT_MAP.get(ch, ord(ch) + 1000) for ch in cleaned]
+
+
+class SettingsManager:
+    """ayarlar.json dosyasını yöneten, kalıcı ayar ve istatistik servisi."""
+
+    DEFAULT_SETTINGS = {
+        "theme": "dark",
+        "sort_by": "usage",
+        "modules_dir": "modules",
+        "usage_stats": {},
+    }
+
+    def __init__(self, config_path: str):
+        self.config_path = os.path.abspath(config_path)
+        # Klasörün varlığından emin ol
+        os.makedirs(os.path.dirname(self.config_path), exist_ok=True)
+        self.settings: Dict[str, Any] = {}
+        self._last_mtime: float = 0
+        self.load()
+
+    def _check_reload(self) -> None:
+        """Diskteki ayarlar.json dosyası harici olarak değiştirilmişse veya yeni dosya konmuşsa otomatik yeniden yükler."""
+        if os.path.isfile(self.config_path):
+            try:
+                current_mtime = os.path.getmtime(self.config_path)
+                if current_mtime != self._last_mtime:
+                    self.load()
+            except Exception:
+                pass
+
+    def load(self) -> Dict[str, Any]:
+        """ayarlar.json dosyasını yükler, yoksa varsayılanları oluşturur."""
+        if os.path.isfile(self.config_path):
+            try:
+                self._last_mtime = os.path.getmtime(self.config_path)
+                with open(self.config_path, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                    if isinstance(data, dict):
+                        # Varsayılan anahtarları eksikse tamamla
+                        self.settings = dict(self.DEFAULT_SETTINGS)
+                        self.settings.update(data)
+                        if not isinstance(self.settings.get("usage_stats"), dict):
+                            self.settings["usage_stats"] = {}
+                        return self.settings
+            except Exception as e:
+                print(f"[UYARI] ayarlar.json okunamadı, varsayılanlar yükleniyor: {e}")
+
+        # Dosya yoksa veya bozuksa varsayılanı kaydet
+        self.settings = dict(self.DEFAULT_SETTINGS)
+        self.save()
+        return self.settings
+
+    def save(self) -> bool:
+        """Ayarları ayarlar.json dosyasına atomik/güvenli olarak kaydeder."""
+        try:
+            os.makedirs(os.path.dirname(self.config_path), exist_ok=True)
+            temp_path = self.config_path + ".tmp"
+            with open(temp_path, "w", encoding="utf-8") as f:
+                json.dump(self.settings, f, ensure_ascii=False, indent=2)
+            if os.path.exists(self.config_path):
+                os.remove(self.config_path)
+            os.rename(temp_path, self.config_path)
+            self._last_mtime = os.path.getmtime(self.config_path)
+            return True
+        except Exception as e:
+            print(f"[HATA] Ayarlar kaydedilirken hata: {e}")
+            return False
+
+    def get_all(self) -> Dict[str, Any]:
+        """Tüm ayarları döner."""
+        self._check_reload()
+        return dict(self.settings)
+
+    def get(self, key: str, default: Any = None) -> Any:
+        """Belirtilen ayar anahtarını döner."""
+        self._check_reload()
+        return self.settings.get(key, default)
+
+    def update_settings(self, new_settings: Dict[str, Any]) -> Dict[str, Any]:
+        """Ayarları günceller ve kaydeder."""
+        self._check_reload()
+        for k, v in new_settings.items():
+            if k in ("theme", "sort_by", "modules_dir", "usage_stats"):
+                self.settings[k] = v
+        self.save()
+        return self.get_all()
+
+    def record_usage(self, module_id: str) -> int:
+        """Bir modülün kullanım/açılma sayısını artırır."""
+        self._check_reload()
+        stats = self.settings.setdefault("usage_stats", {})
+        stats[module_id] = stats.get(module_id, 0) + 1
+        self.save()
+        return stats[module_id]
+
+    def reset_usage_stats(self) -> None:
+        """Kullanım istatistiklerini sıfırlar."""
+        self.settings["usage_stats"] = {}
+        self.save()
+
+    def import_settings(self, json_content: str) -> Dict[str, Any]:
+        """Dışarıdan JSON metni olarak gelen ayarları doğrular, içe aktarır ve kaydeder."""
+        try:
+            data = json.loads(json_content)
+            if not isinstance(data, dict):
+                raise ValueError("JSON geçerli bir ayar nesnesi içermelidir.")
+
+            self._check_reload()
+            if "theme" in data and data["theme"] in ("dark", "light"):
+                self.settings["theme"] = data["theme"]
+            if "sort_by" in data and data["sort_by"] in ("usage", "alphabetical", "alphabetical_desc", "default"):
+                self.settings["sort_by"] = data["sort_by"]
+            if "modules_dir" in data and isinstance(data["modules_dir"], str) and data["modules_dir"].strip():
+                self.settings["modules_dir"] = data["modules_dir"].strip()
+            if "usage_stats" in data and isinstance(data["usage_stats"], dict):
+                self.settings["usage_stats"] = data["usage_stats"]
+
+            self.save()
+            return {"success": True, "settings": self.get_all()}
+        except Exception as e:
+            return {"success": False, "error": f"Geçersiz JSON formatı: {str(e)}"}
+
+    def export_settings(self) -> str:
+        """Mevcut ayarları biçimli JSON metni olarak döner."""
+        self._check_reload()
+        return json.dumps(self.settings, ensure_ascii=False, indent=2)
+
+
+class ModuleManager:
+    """modules/ altındaki sekme klasörlerini (araclar vb.) otomatik keşfeden ve yükleyen yönetici."""
+
+    TAB_DIRECTORIES = {
+        "tools": "araclar",
+    }
+
+    def __init__(self, base_dir: str, settings_mgr: SettingsManager):
+        self.base_dir = os.path.abspath(base_dir)
+        self.settings_mgr = settings_mgr
+        self.loaded_modules: Dict[str, Dict[str, Any]] = {}
+        self.modules_dir = self._resolve_modules_path(settings_mgr.get("modules_dir", "modules"))
+
+    def _resolve_modules_path(self, path_str: str) -> str:
+        if os.path.isabs(path_str):
+            return path_str
+        return os.path.abspath(os.path.join(self.base_dir, path_str))
+
+    def set_modules_dir(self, new_dir_str: str) -> bool:
+        """Modül dizinini günceller ve modülleri yeniden tarar."""
+        resolved = self._resolve_modules_path(new_dir_str)
+        self.modules_dir = resolved
+        self.settings_mgr.update_settings({"modules_dir": new_dir_str})
+        self.discover_and_load_modules()
+        return True
+
+    def _scan_folder(self, target_dir: str, category: str):
+        """Belirtilen klasör altındaki modülleri tarayıp loaded_modules içine ekler."""
+        if not os.path.isdir(target_dir):
+            return
+
+        for item in os.listdir(target_dir):
+            if item in ("veriler", "tools_tools", "__pycache__") or item.startswith("."):
+                continue
+
+            item_path = os.path.join(target_dir, item)
+            if not os.path.isdir(item_path):
+                continue
+
+            meta_file = os.path.join(item_path, "meta.json")
+            view_file = os.path.join(item_path, "view.html")
+
+            if not os.path.isfile(meta_file) or not os.path.isfile(view_file):
+                continue
+
+            try:
+                with open(meta_file, "r", encoding="utf-8") as f:
+                    meta = json.load(f)
+
+                module_id = meta.get("id", item)
+                entry_file_name = meta.get("entry", "tool.py")
+                entry_file_path = os.path.join(item_path, entry_file_name)
+
+                if not os.path.isfile(entry_file_path):
+                    print(f"[HATA] {module_id}: Giriş dosyası ({entry_file_name}) bulunamadı.")
+                    continue
+
+                # Kategori bilgisini ekle
+                meta["category"] = category
+
+                # Dinamik olarak tool.py dosyasını yükle
+                spec = importlib.util.spec_from_file_location(
+                    f"dynamic_module_{category}_{module_id}", entry_file_path
+                )
+                if spec is None or spec.loader is None:
+                    continue
+
+                module_obj = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(module_obj)
+
+                # Tool sınıfını bul
+                tool_class = getattr(module_obj, "Tool", None)
+                if tool_class is None:
+                    for attr_name in dir(module_obj):
+                        attr = getattr(module_obj, attr_name)
+                        if inspect.isclass(attr) and attr.__module__ == module_obj.__name__:
+                            tool_class = attr
+                            break
+
+                if tool_class is None:
+                    print(f"[HATA] {module_id}: Bir Tool sınıfı bulunamadı.")
+                    continue
+
+                instance = tool_class()
+                self.loaded_modules[module_id] = {
+                    "meta": meta,
+                    "instance": instance,
+                    "view_path": view_file,
+                    "folder_path": item_path,
+                    "category": category,
+                }
+                print(f"[BAŞARILI] Modül yüklendi [{category}]: {meta.get('name', module_id)} ({module_id})")
+
+            except Exception as e:
+                print(f"[HATA] {item} modülü yüklenirken hata: {e}")
+
+    def discover_and_load_modules(self) -> List[Dict[str, Any]]:
+        """Sekmelere ait klasörleri (araclar, oyunlar vb.) ve modülleri tarar."""
+        self.loaded_modules.clear()
+
+        if not os.path.isdir(self.modules_dir):
+            print(f"[UYARI] Modül dizini bulunamadı: {self.modules_dir}")
+            return []
+
+        # 1. Tanımlı sekme alt klasörlerini tara (araclar, oyunlar vb.)
+        for tab_id, sub_folder in self.TAB_DIRECTORIES.items():
+            folder_path = os.path.join(self.modules_dir, sub_folder)
+            self._scan_folder(folder_path, category=tab_id)
+
+        # 2. Geriye dönük uyumluluk: doğrudan modules/ altındaki modülleri tara
+        special_folders = set(self.TAB_DIRECTORIES.values()) | {"veriler", "tools_tools", "__pycache__"}
+        for item in os.listdir(self.modules_dir):
+            if item in special_folders or item.startswith("."):
+                continue
+            item_path = os.path.join(self.modules_dir, item)
+            if os.path.isdir(item_path):
+                meta_file = os.path.join(item_path, "meta.json")
+                if os.path.isfile(meta_file):
+                    self._scan_folder(self.modules_dir, category="tools")
+                    break
+
+        return self.get_sorted_modules()
+
+    def get_sorted_modules(self, category: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Modülleri kategoriye göre filtreleyip sıralama tercihine (sort_by) göre döner."""
+        items = list(self.loaded_modules.values())
+        if category:
+            items = [mod for mod in items if mod.get("category") == category]
+
+        modules = [dict(mod["meta"]) for mod in items]
+        sort_by = self.settings_mgr.get("sort_by", "usage")
+        usage_stats = self.settings_mgr.get("usage_stats", {})
+
+        # Modül meta verisine anlık kullanım sayısını da ekle
+        for m in modules:
+            m["usage_count"] = usage_stats.get(m["id"], 0)
+
+        if sort_by == "usage":
+            # En çok kullanılanlar en başta, eşitlikte Türkçe alfabetik
+            modules.sort(
+                key=lambda m: (-m.get("usage_count", 0), tr_sort_key(m.get("name", "")))
+            )
+        elif sort_by == "alphabetical":
+            # A'dan Z'ye alfabetik
+            modules.sort(key=lambda m: tr_sort_key(m.get("name", "")))
+        elif sort_by == "alphabetical_desc":
+            # Z'den A'ya ters alfabetik
+            modules.sort(key=lambda m: tr_sort_key(m.get("name", "")), reverse=True)
+        # default ise olduğu gibi bırak
+
+        return modules
+
+    def get_module_view(self, module_id: str) -> str:
+        """Modülün view.html içeriğini okur."""
+        if module_id not in self.loaded_modules:
+            raise ValueError(f"'{module_id}' kimlikli modül bulunamadı.")
+
+        view_path = self.loaded_modules[module_id]["view_path"]
+        with open(view_path, "r", encoding="utf-8") as f:
+            return f.read()
+
+    def call_action(self, module_id: str, action: str, params: Optional[Dict[str, Any]] = None) -> Any:
+        """Modül sınıfı üzerindeki bir fonksiyonu çağırır."""
+        if module_id not in self.loaded_modules:
+            raise ValueError(f"'{module_id}' kimlikli modül bulunamadı.")
+
+        instance = self.loaded_modules[module_id]["instance"]
+        if not hasattr(instance, action):
+            raise AttributeError(f"'{module_id}' modülünde '{action}' fonksiyonu tanımlı değil.")
+
+        func = getattr(instance, action)
+        if not callable(func):
+            raise TypeError(f"'{action}' çağrılabilir bir fonksiyon değil.")
+
+        params = params or {}
+        if isinstance(params, dict):
+            return func(**params)
+        elif isinstance(params, (list, tuple)):
+            return func(*params)
+        else:
+            return func(params)
+
+
+class AppAPI:
+    """pywebview JavaScript köprüsü (window.pywebview.api)."""
+
+    def __init__(self, module_manager: ModuleManager, settings_manager: SettingsManager):
+        self.mgr = module_manager
+        self.settings_mgr = settings_manager
+
+    def get_modules(self, category: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Arayüze sıralı yüklü modüllerin listesini (kategoriye göre filtrelenmiş) gönderir."""
+        return self.mgr.get_sorted_modules(category=category)
+
+    def load_module_view(self, module_id: str) -> str:
+        """İstenen modülün HTML arayüzünü döner."""
+        try:
+            return self.mgr.get_module_view(module_id)
+        except Exception as e:
+            return f"<div class='error-box'>Görünüm yüklenemedi: {str(e)}</div>"
+
+    def call_module_action(self, module_id: str, action: str, params: Any = None) -> Dict[str, Any]:
+        """Modül Python fonksiyonunu çağırır ve sonucu JSON formatında döndürür."""
+        try:
+            result = self.mgr.call_action(module_id, action, params)
+            return {"success": True, "data": result}
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+
+    # --- Ayarlar ve Yapılandırma Metodları ---
+
+    def get_settings(self) -> Dict[str, Any]:
+        """Tüm kayıtlı ayarları arayüze döner."""
+        settings = self.settings_mgr.get_all()
+        settings["modules_dir_absolute"] = self.mgr.modules_dir
+        return settings
+
+    def save_settings(self, settings_dict: Dict[str, Any]) -> Dict[str, Any]:
+        """Ayarları günceller ve kaydeder."""
+        try:
+            modules_dir_changed = False
+            if "modules_dir" in settings_dict:
+                new_dir = settings_dict["modules_dir"]
+                if new_dir != self.settings_mgr.get("modules_dir"):
+                    modules_dir_changed = True
+
+            updated = self.settings_mgr.update_settings(settings_dict)
+
+            if modules_dir_changed:
+                self.mgr.set_modules_dir(settings_dict["modules_dir"])
+
+            return {"success": True, "settings": updated}
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+
+    def record_usage(self, module_id: str) -> Dict[str, Any]:
+        """Bir aracın açılma sayısını artırır."""
+        count = self.settings_mgr.record_usage(module_id)
+        return {"success": True, "module_id": module_id, "usage_count": count}
+
+    def reset_usage_stats(self) -> Dict[str, Any]:
+        """Kullanım sayılarını sıfırlar."""
+        self.settings_mgr.reset_usage_stats()
+        return {"success": True, "modules": self.mgr.get_sorted_modules()}
+
+    def import_settings_json(self, json_content: str) -> Dict[str, Any]:
+        """JSON metnini ayrıştırır ve ayarları günceller."""
+        res = self.settings_mgr.import_settings(json_content)
+        if res.get("success"):
+            # Eğer modül dizini değiştiyse yeniden tara
+            new_dir = self.settings_mgr.get("modules_dir")
+            self.mgr.set_modules_dir(new_dir)
+            res["modules"] = self.mgr.get_sorted_modules()
+        return res
+
+    def export_settings_json(self) -> str:
+        """Ayarları JSON dizesi olarak döner."""
+        return self.settings_mgr.export_settings()
+
+    def select_modules_directory(self) -> Optional[str]:
+        """İşletim sistemi yerel klasör seçici penceresini açar."""
+        try:
+            if webview.windows:
+                chosen = webview.windows[0].create_file_dialog(webview.FOLDER_DIALOG)
+                if chosen and len(chosen) > 0:
+                    selected_folder = chosen[0]
+                    return selected_folder
+        except Exception as e:
+            print(f"[UYARI] Dosya seçim penceresi açılamadı: {e}")
+        return None
+
+    def reload_modules(self) -> List[Dict[str, Any]]:
+        """Modülleri diskten tekrar tarar ve sıralı döner."""
+        return self.mgr.discover_and_load_modules()
+
+    def get_clipboard_data(self) -> Dict[str, Any]:
+        """Windows panosundaki kopyalanmış dosya yollarını veya görseli döner."""
+        try:
+            import clipboard_helper
+            return {"success": True, "data": clipboard_helper.get_clipboard_data()}
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+
+    def paste_to_active_module(self, module_id: str) -> Dict[str, Any]:
+        """Aktif modülün paste_clipboard fonksiyonunu çağırır."""
+        try:
+            return self.call_module_action(module_id, "paste_clipboard")
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+
+
+def main():
+    if getattr(sys, "frozen", False):
+        base_dir = os.path.dirname(os.path.abspath(sys.executable))
+        bundle_dir = getattr(sys, "_MEIPASS", base_dir)
+    else:
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+        bundle_dir = base_dir
+
+    config_file = os.path.join(base_dir, "modules", "veriler", "ayarlar.json")
+
+    # Eski kök dizinde kalmış ayarlar.json varsa yeni konuma otomatik taşı
+    old_config_file = os.path.join(base_dir, "ayarlar.json")
+    if os.path.isfile(old_config_file) and not os.path.isfile(config_file):
+        try:
+            os.makedirs(os.path.dirname(config_file), exist_ok=True)
+            import shutil
+            shutil.move(old_config_file, config_file)
+        except Exception as e:
+            print(f"[BİLGİ] Eski ayarlar dosyası taşınamadı: {e}")
+
+    gui_dir = os.path.join(base_dir, "gui")
+    if not os.path.isdir(gui_dir):
+        gui_dir = os.path.join(bundle_dir, "gui")
+    index_file = os.path.join(gui_dir, "index.html")
+
+    # Ayarlar ve Modül yöneticilerini başlat
+    settings_mgr = SettingsManager(config_file)
+    module_mgr = ModuleManager(base_dir, settings_mgr)
+    module_mgr.discover_and_load_modules()
+
+    # JS API köprüsü
+    api = AppAPI(module_mgr, settings_mgr)
+
+    # pywebview ayarlarını yapılandır
+    webview.settings["ALLOW_DOWNLOADS"] = True
+
+    # pywebview penceresini oluştur ve başlat
+    window = webview.create_window(
+        title="Alet Çantası",
+        url=index_file,
+        js_api=api,
+        width=1120,
+        height=740,
+        min_size=(880, 580),
+        background_color="#202225" if settings_mgr.get("theme") == "dark" else "#ffffff",
+        text_select=True,
+    )
+
+    webview.start(debug=False)
+
+
+if __name__ == "__main__":
+    main()

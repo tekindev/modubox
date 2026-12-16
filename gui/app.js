@@ -1,0 +1,943 @@
+/**
+ * Alet Çantası - Modern Masaüstü Uygulaması
+ * İstemci Tarafı Etkileşim, Klavye Gezinimi, Ayarlar ve Python Köprüsü
+ */
+
+(function () {
+  "use strict";
+
+  const AppState = {
+    modulesByTab: {
+      tools: [],
+    },
+    activeModuleId: {
+      tools: null,
+    },
+    activeTabId: "tools",
+    settings: {
+      theme: "dark",
+      sort_by: "usage",
+      modules_dir: "modules",
+      usage_stats: {},
+    },
+    isReady: false,
+    lastFocusedElement: null,
+  };
+
+  const WORKSPACE_TABS = ["tools"];
+
+  const FILE_UPLOAD_MODULES = [
+    "belge_donusturucu",
+    "resim_donusturucu",
+    "medya_donusturucu",
+    "qr_tarayici",
+    "exif_goruntuleyici",
+  ];
+
+  // DOM Elemanları
+  const dom = {
+    // Araçlar Sekmesi Elemanları
+    toolList: document.getElementById("tool-list"),
+    toolsCount: document.getElementById("tools-count"),
+    moduleContainer: document.getElementById("module-container"),
+    mainContent: document.getElementById("main-content"),
+
+    srAnnouncements: document.getElementById("sr-announcements"),
+    toastContainer: document.getElementById("toast-container"),
+    connectionStatus: document.getElementById("connection-status"),
+
+    // Sekmeler
+    tabBtnTools: document.getElementById("tab-btn-tools"),
+    pageTools: document.getElementById("page-tools"),
+
+    // Ayarlar Modalı Elemanları
+    settingsModal: document.getElementById("settings-modal"),
+    btnOpenSettings: document.getElementById("btn-open-settings"),
+    btnCloseSettings: document.getElementById("btn-close-settings"),
+    settingsTabBtns: document.querySelectorAll(".settings-tab-btn"),
+    settingsPanels: document.querySelectorAll(".settings-panel"),
+
+    // Görünüm (Tema)
+    cardThemeDark: document.getElementById("card-theme-dark"),
+    cardThemeLight: document.getElementById("card-theme-light"),
+
+    // Sıralama
+    sortRadios: document.querySelectorAll('input[name="sort_by"]'),
+    usageTableBody: document.getElementById("usage-stats-tbody"),
+    btnResetStats: document.getElementById("btn-reset-stats"),
+
+    // Gelişmiş
+    modulesPathInput: document.getElementById("modules-path-input"),
+    btnBrowseModules: document.getElementById("btn-browse-modules"),
+    btnSaveModulesPath: document.getElementById("btn-save-modules-path"),
+    btnExportSettings: document.getElementById("btn-export-settings"),
+    importFileInput: document.getElementById("import-file-input"),
+    selectedFileName: document.getElementById("selected-file-name"),
+    importJsonTextarea: document.getElementById("import-json-textarea"),
+    importStatusMsg: document.getElementById("import-status-msg"),
+    btnApplyImportedJson: document.getElementById("btn-apply-imported-json"),
+  };
+
+  /**
+   * Ekran Okuyucu için erişilebilir duyuru yapar.
+   */
+  function announce(message) {
+    if (dom.srAnnouncements) {
+      dom.srAnnouncements.textContent = "";
+      setTimeout(() => {
+        dom.srAnnouncements.textContent = message;
+      }, 50);
+    }
+  }
+
+  /**
+   * Discord tarzı toast bildirim gösterir.
+   */
+  function showToast(message, type = "info", duration = 3200) {
+    if (!dom.toastContainer) return;
+
+    const toast = document.createElement("div");
+    toast.className = `toast ${type}`;
+    toast.setAttribute("role", "alert");
+
+    let icon = "";
+    if (type === "success") icon = "✓";
+    else if (type === "warning") icon = "";
+    else if (type === "error") icon = "✕";
+
+    toast.innerHTML = `<span aria-hidden="true" style="font-weight: bold;">${icon}</span> <span>${escapeHtml(message)}</span>`;
+    dom.toastContainer.appendChild(toast);
+
+    setTimeout(() => {
+      toast.style.animation = "fadeOut 0.25s ease forwards";
+      setTimeout(() => {
+        if (toast.parentNode) {
+          toast.parentNode.removeChild(toast);
+        }
+      }, 260);
+    }, duration);
+  }
+
+  function escapeHtml(text) {
+    const div = document.createElement("div");
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  /**
+   * Python pywebview API çağrısını gerçekleştirir.
+   */
+  async function callAction(moduleId, action, params = {}) {
+    if (!window.pywebview || !window.pywebview.api) {
+      throw new Error("Python arka ucu hazır değil.");
+    }
+    try {
+      return await window.pywebview.api.call_module_action(moduleId, action, params);
+    } catch (err) {
+      console.error(`Eylem hatası (${moduleId}.${action}):`, err);
+      showToast(`Hata: ${err.message || err}`, "error");
+      throw err;
+    }
+  }
+
+  /**
+   * Belirtilen sekme kimliği için DOM elemanlarını ve etiketleri döner.
+   */
+  function getTabElements(tabId) {
+    return {
+      list: dom.toolList,
+      count: dom.toolsCount,
+      container: dom.moduleContainer,
+      mainContent: dom.mainContent,
+      emptyText: "Yüklü araç bulunamadı.",
+      loadingText: "Araç",
+    };
+  }
+
+  /**
+   * Sekmelerin sol menüsündeki modülleri çizer.
+   */
+  function renderToolList(targetTab = null) {
+    const tabsToRender = targetTab ? [targetTab] : WORKSPACE_TABS;
+
+    tabsToRender.forEach((tabId) => {
+      const tabEls = getTabElements(tabId);
+      const listEl = tabEls.list;
+      const countEl = tabEls.count;
+      const emptyText = tabEls.emptyText;
+      const modules = AppState.modulesByTab[tabId] || [];
+
+      if (!listEl) return;
+      listEl.innerHTML = "";
+      if (countEl) countEl.textContent = modules.length;
+
+      if (modules.length === 0) {
+        listEl.innerHTML = `
+          <div style="padding: 16px; text-align: center; color: var(--text-muted); font-size: 12px;">
+            ${emptyText}
+          </div>
+        `;
+        return;
+      }
+
+      const activeModId = AppState.activeModuleId[tabId];
+
+      modules.forEach((mod, idx) => {
+        const isActive = mod.id === activeModId;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `tool-item ${isActive ? "active" : ""}`;
+        btn.setAttribute("role", "tab");
+        btn.setAttribute("id", `tab-${tabId}-${mod.id}`);
+        btn.setAttribute("aria-controls", tabEls.mainContent ? tabEls.mainContent.id : "main-content");
+        btn.setAttribute("aria-selected", isActive ? "true" : "false");
+        btn.setAttribute("tabindex", isActive ? "0" : "-1");
+        btn.setAttribute("data-id", mod.id);
+        btn.setAttribute("data-tab", tabId);
+        btn.setAttribute("data-index", idx);
+
+        const iconHtml = mod.icon ? `<span class="tool-item-icon" aria-hidden="true">${mod.icon}</span>` : "";
+        btn.innerHTML = `
+          ${iconHtml}
+          <div class="tool-item-info">
+            <span class="tool-item-name">${escapeHtml(mod.name)}</span>
+            <span class="tool-item-desc">${escapeHtml(mod.description || "")}</span>
+          </div>
+        `;
+
+        btn.addEventListener("click", () => {
+          selectModule(mod.id, true, tabId);
+        });
+
+        listEl.appendChild(btn);
+      });
+    });
+  }
+
+  /**
+   * Bir modülü etkinleştirir ve arayüzünü yükler.
+   */
+  async function selectModule(moduleId, focusContent = false, tabId = null) {
+    if (!tabId) {
+      tabId = "tools";
+    }
+
+    const tabEls = getTabElements(tabId);
+    const listEl = tabEls.list;
+    const containerEl = tabEls.container;
+
+    if (!containerEl) return;
+
+    if (AppState.activeModuleId[tabId] === moduleId && containerEl.querySelector(".module-view")) {
+      if (focusContent) moveFocusToContent(tabId);
+      return;
+    }
+
+    AppState.activeModuleId[tabId] = moduleId;
+
+    // Menü aktif durumlarını güncelle
+    if (listEl) {
+      const tabs = listEl.querySelectorAll(".tool-item");
+      tabs.forEach((tab) => {
+        const isCur = tab.getAttribute("data-id") === moduleId;
+        tab.classList.toggle("active", isCur);
+        tab.setAttribute("aria-selected", isCur ? "true" : "false");
+        tab.setAttribute("tabindex", isCur ? "0" : "-1");
+        if (isCur && AppState.activeTabId === tabId) {
+          tab.focus();
+        }
+      });
+    }
+
+    // Gösterge yükleme durumu
+    containerEl.innerHTML = `
+      <div class="loading-state">
+        <div class="spinner" aria-hidden="true"></div>
+        <p>${tabEls.loadingText} yükleniyor...</p>
+      </div>
+    `;
+
+    try {
+      const viewHtml = await window.pywebview.api.load_module_view(moduleId);
+      containerEl.innerHTML = viewHtml;
+
+      // view.html içindeki inline <script> etiketlerini çalıştır
+      const scripts = containerEl.querySelectorAll("script");
+      scripts.forEach((oldScript) => {
+        const newScript = document.createElement("script");
+        Array.from(oldScript.attributes).forEach((attr) => {
+          newScript.setAttribute(attr.name, attr.value);
+        });
+        newScript.appendChild(document.createTextNode(oldScript.innerHTML));
+        oldScript.parentNode.replaceChild(newScript, oldScript);
+      });
+
+      const currentMod = (AppState.modulesByTab[tabId] || []).find((m) => m.id === moduleId);
+      const modName = currentMod ? currentMod.name : moduleId;
+      announce(`${modName} yüklendi.`);
+
+      // Kullanım sayısını arkada kaydet
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.record_usage) {
+        window.pywebview.api.record_usage(moduleId).then(() => {
+          if (!AppState.settings.usage_stats) AppState.settings.usage_stats = {};
+          AppState.settings.usage_stats[moduleId] = (AppState.settings.usage_stats[moduleId] || 0) + 1;
+          renderUsageStatsTable();
+        });
+      }
+
+      if (focusContent) {
+        setTimeout(() => moveFocusToContent(tabId), 80);
+      }
+    } catch (err) {
+      containerEl.innerHTML = `
+        <div style="padding: 32px; color: var(--status-danger);">
+          <h3>${tabEls.loadingText} yüklenirken hata oluştu</h3>
+          <p>${escapeHtml(err.message || String(err))}</p>
+        </div>
+      `;
+      announce(`${tabEls.loadingText} yüklenirken hata oluştu.`);
+    }
+  }
+
+  /**
+   * Odağı sağ içerik panelindeki ilk odağa elverişli elemana taşır.
+   */
+  function moveFocusToContent(tabId = "tools") {
+    const tabEls = getTabElements(typeof tabId === "string" ? tabId : "tools");
+    const container = tabEls.container;
+    const mainEl = tabEls.mainContent;
+    if (!container) return;
+
+    const focusable = container.querySelector(
+      'input:not([type="hidden"]):not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]), canvas, [tabindex="0"]'
+    );
+    if (focusable) {
+      focusable.focus();
+    } else if (mainEl) {
+      mainEl.focus();
+    }
+  }
+
+  // ==========================================================================
+  // Ayarlar Yönetimi ve Arayüz Senkronizasyonu
+  // ==========================================================================
+
+  /**
+   * Ayarları Python backend'den çeker ve arayüzü günceller.
+   */
+  async function loadSettings() {
+    if (!window.pywebview || !window.pywebview.api) return;
+
+    try {
+      const settings = await window.pywebview.api.get_settings();
+      if (settings) {
+        AppState.settings = settings;
+        applyTheme(settings.theme || "dark");
+        syncSettingsUI(settings);
+      }
+    } catch (err) {
+      console.error("Ayarlar yüklenirken hata:", err);
+    }
+  }
+
+  /**
+   * Temayı arayüze uygular (data-theme="dark" | "light").
+   */
+  function applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    AppState.settings.theme = theme;
+
+    const isDark = theme === "dark";
+    if (dom.cardThemeDark && dom.cardThemeLight) {
+      dom.cardThemeDark.classList.toggle("active", isDark);
+      dom.cardThemeDark.setAttribute("aria-checked", isDark ? "true" : "false");
+      dom.cardThemeLight.classList.toggle("active", !isDark);
+      dom.cardThemeLight.setAttribute("aria-checked", !isDark ? "true" : "false");
+    }
+  }
+
+  /**
+   * Temayı kaydeder.
+   */
+  async function saveTheme(theme) {
+    applyTheme(theme);
+    try {
+      await window.pywebview.api.save_settings({ theme: theme });
+      showToast(`Tema değiştirildi: ${theme === "dark" ? "Koyu Mod" : "Açık Mod"}`, "info");
+      announce(`Tema ${theme === "dark" ? "koyu" : "açık"} olarak ayarlandı.`);
+    } catch (err) {
+      showToast("Tema kaydedilemedi: " + err, "error");
+    }
+  }
+
+  /**
+   * Ayarlar UI elemanlarını değerlerle senkronize eder.
+   */
+  function syncSettingsUI(settings) {
+    // Tema
+    applyTheme(settings.theme || "dark");
+
+    // Sıralama radyo butonları
+    const sortBy = settings.sort_by || "usage";
+    dom.sortRadios.forEach((radio) => {
+      radio.checked = radio.value === sortBy;
+    });
+
+    // Modül dizini inputu
+    if (dom.modulesPathInput) {
+      dom.modulesPathInput.value = settings.modules_dir || "modules";
+    }
+
+    // İstatistik tablosunu doldur
+    renderUsageStatsTable();
+  }
+
+  /**
+   * Kullanım istatistikleri tablosunu çizer.
+   */
+  function renderUsageStatsTable() {
+    if (!dom.usageTableBody) return;
+    dom.usageTableBody.innerHTML = "";
+
+    const stats = AppState.settings.usage_stats || {};
+    const modules = AppState.modules || [];
+
+    if (modules.length === 0) {
+      dom.usageTableBody.innerHTML = `<tr><td colspan="3" style="text-align: center; color: var(--text-muted);">Kayıtlı modül yok.</td></tr>`;
+      return;
+    }
+
+    modules.forEach((mod) => {
+      const count = stats[mod.id] || 0;
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><strong>${escapeHtml(mod.name)}</strong></td>
+        <td><code>${escapeHtml(mod.id)}</code></td>
+        <td><span class="brand-badge">${count} kez</span></td>
+      `;
+      dom.usageTableBody.appendChild(tr);
+    });
+  }
+
+  /**
+   * Sıralama tercihini değiştirir ve modülleri yeniden sıralar.
+   */
+  async function changeSorting(sortBy) {
+    try {
+      AppState.settings.sort_by = sortBy;
+      await window.pywebview.api.save_settings({ sort_by: sortBy });
+      
+      // Sıralı modülleri tekrar al
+      const updatedModules = await window.pywebview.api.get_modules();
+      AppState.modules = updatedModules || [];
+      renderToolList();
+
+      showToast("Modül sıralaması güncellendi.", "success");
+      announce("Modül sıralaması güncellendi.");
+    } catch (err) {
+      showToast("Sıralama değiştirilemedi: " + err, "error");
+    }
+  }
+
+  /**
+   * Ayarlar modalını açar.
+   */
+  function openSettingsModal() {
+    AppState.lastFocusedElement = document.activeElement;
+    dom.settingsModal.removeAttribute("hidden");
+    syncSettingsUI(AppState.settings);
+
+    // İlk sekmeye odaklan
+    const activeTabBtn = dom.settingsModal.querySelector(".settings-tab-btn.active") || dom.settingsModal.querySelector(".settings-tab-btn");
+    if (activeTabBtn) activeTabBtn.focus();
+
+    announce("Ayarlar penceresi açıldı.");
+  }
+
+  /**
+   * Ayarlar modalını kapatır.
+   */
+  function closeSettingsModal() {
+    dom.settingsModal.setAttribute("hidden", "true");
+    if (AppState.lastFocusedElement) {
+      AppState.lastFocusedElement.focus();
+    } else {
+      const activeTab = dom.toolList.querySelector(".tool-item.active");
+      if (activeTab) activeTab.focus();
+    }
+    announce("Ayarlar penceresi kapatıldı.");
+  }
+
+  /**
+   * Ayarlar sekmesi değiştirme.
+   */
+  function switchSettingsTab(targetPanelId) {
+    dom.settingsTabBtns.forEach((btn) => {
+      const isTarget = btn.getAttribute("data-target") === targetPanelId;
+      btn.classList.toggle("active", isTarget);
+      btn.setAttribute("aria-selected", isTarget ? "true" : "false");
+    });
+
+    dom.settingsPanels.forEach((panel) => {
+      const isTarget = panel.id === targetPanelId;
+      panel.classList.toggle("active", isTarget);
+      if (isTarget) {
+        panel.removeAttribute("hidden");
+      } else {
+        panel.setAttribute("hidden", "true");
+      }
+    });
+  }
+
+  /**
+   * Yapıştırılan veya seçilen JSON metnini doğrular ve durum mesajını günceller.
+   */
+  function validateImportJson(text) {
+    const trimmed = (text || "").trim();
+    if (!trimmed) {
+      dom.importStatusMsg.textContent = "JSON girişi bekleniyor...";
+      dom.importStatusMsg.className = "import-status-msg";
+      dom.btnApplyImportedJson.disabled = true;
+      return null;
+    }
+
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+        throw new Error("JSON bir anahtar-değer nesnesi olmalıdır.");
+      }
+
+      // Algılanan ayarları özetle
+      const keys = Object.keys(parsed);
+      dom.importStatusMsg.textContent = `✓ Geçerli JSON Algılandı (${keys.length} ayar: ${keys.join(", ")})`;
+      dom.importStatusMsg.className = "import-status-msg valid";
+      dom.btnApplyImportedJson.disabled = false;
+      return parsed;
+    } catch (e) {
+      dom.importStatusMsg.textContent = `✕ Geçersiz JSON: ${e.message}`;
+      dom.importStatusMsg.className = "import-status-msg invalid";
+      dom.btnApplyImportedJson.disabled = true;
+      return null;
+    }
+  }
+
+  /**
+   * Ayarlar Etkinliklerini Başlatır.
+   */
+  function setupSettingsEvents() {
+    // Açma / Kapatma
+    dom.btnOpenSettings.addEventListener("click", openSettingsModal);
+    dom.btnCloseSettings.addEventListener("click", closeSettingsModal);
+
+    // Dışarıya tıklayınca kapatma
+    dom.settingsModal.addEventListener("click", (e) => {
+      if (e.target === dom.settingsModal) {
+        closeSettingsModal();
+      }
+    });
+
+    // Sekme Geçişleri
+    dom.settingsTabBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.getAttribute("data-target");
+        switchSettingsTab(target);
+      });
+    });
+
+    // Tema Kartları
+    dom.cardThemeDark.addEventListener("click", () => saveTheme("dark"));
+    dom.cardThemeDark.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        saveTheme("dark");
+      }
+    });
+
+    dom.cardThemeLight.addEventListener("click", () => saveTheme("light"));
+    dom.cardThemeLight.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        saveTheme("light");
+      }
+    });
+
+    // Sıralama Radyo Değişimi
+    dom.sortRadios.forEach((radio) => {
+      radio.addEventListener("change", () => {
+        if (radio.checked) {
+          changeSorting(radio.value);
+        }
+      });
+    });
+
+    // İstatistikleri Sıfırla
+    dom.btnResetStats.addEventListener("click", async () => {
+      if (!confirm("Tüm araç kullanım sayılarını sıfırlamak istediğinize emin misiniz?")) return;
+      try {
+        const res = await window.pywebview.api.reset_usage_stats();
+        if (res.success) {
+          AppState.settings.usage_stats = {};
+          if (res.modules) AppState.modules = res.modules;
+          renderUsageStatsTable();
+          renderToolList();
+          showToast("Kullanım istatistikleri sıfırlandı.", "info");
+        }
+      } catch (err) {
+        showToast("Sıfırlama hatası: " + err, "error");
+      }
+    });
+
+    // Modül Dizin Yolu Kaydet
+    dom.btnSaveModulesPath.addEventListener("click", async () => {
+      const newPath = (dom.modulesPathInput.value || "").trim();
+      if (!newPath) {
+        showToast("Lütfen bir modül dizin yolu girin!", "warning");
+        return;
+      }
+      try {
+        const res = await window.pywebview.api.save_settings({ modules_dir: newPath });
+        if (res.success) {
+          AppState.settings.modules_dir = newPath;
+          const reloaded = await window.pywebview.api.reload_modules();
+          AppState.modules = reloaded || [];
+          renderToolList();
+          if (AppState.modules.length > 0) {
+            selectModule(AppState.modules[0].id, false);
+          }
+          showToast(`Modül dizini güncellendi (${AppState.modules.length} modül bulundu).`, "success");
+        }
+      } catch (err) {
+        showToast("Dizin güncellenirken hata: " + err, "error");
+      }
+    });
+
+    // Dizin Gözat (Klasör Seçici)
+    dom.btnBrowseModules.addEventListener("click", async () => {
+      try {
+        const folder = await window.pywebview.api.select_modules_directory();
+        if (folder) {
+          dom.modulesPathInput.value = folder;
+          showToast("Klasör seçildi, 'Kaydet & Yenile' ile uygulayın.", "info");
+        }
+      } catch (err) {
+        showToast("Klasör penceresi açılamadı: " + err, "error");
+      }
+    });
+
+    // JSON Dışa Aktar
+    dom.btnExportSettings.addEventListener("click", async () => {
+      try {
+        const jsonStr = await window.pywebview.api.export_settings_json();
+        await navigator.clipboard.writeText(jsonStr);
+        showToast("Mevcut ayarlar JSON olarak panoya kopyalandı!", "success");
+        announce("Ayarlar JSON olarak kopyalandı");
+      } catch (err) {
+        showToast("Ayarlar dışa aktarılamadı: " + err, "error");
+      }
+    });
+
+    // JSON İçe Aktar: Dosya Seçimi
+    dom.importFileInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      dom.selectedFileName.textContent = file.name;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const content = ev.target.result;
+        dom.importJsonTextarea.value = content;
+        validateImportJson(content);
+        showToast("Dosya okundu ve otomatik algılandı.", "info");
+      };
+      reader.readAsText(file);
+    });
+
+    // JSON İçe Aktar: Metin Yapıştırma / Yazma
+    dom.importJsonTextarea.addEventListener("input", (e) => {
+      validateImportJson(e.target.value);
+    });
+
+    // JSON İçe Aktar: Uygula
+    dom.btnApplyImportedJson.addEventListener("click", async () => {
+      const content = dom.importJsonTextarea.value;
+      const parsed = validateImportJson(content);
+      if (!parsed) {
+        showToast("Lütfen önce geçerli bir JSON girin!", "warning");
+        return;
+      }
+
+      try {
+        const res = await window.pywebview.api.import_settings_json(content);
+        if (res.success) {
+          AppState.settings = res.settings;
+          if (res.modules) {
+            AppState.modules = res.modules;
+            renderToolList();
+          }
+          syncSettingsUI(res.settings);
+          showToast("Yeni ayarlar başarıyla içe aktarıldı ve uygulandı!", "success");
+          announce("Yeni ayarlar içe aktarıldı.");
+        } else {
+          showToast(`İçe aktarma hatası: ${res.error}`, "error");
+        }
+      } catch (err) {
+        showToast(`İçe aktarma hatası: ${err}`, "error");
+      }
+    });
+  }
+
+  /**
+   * Google Chrome Tarzı Sekmeler Arasında Geçiş Yapar.
+   */
+  function switchTab(tabId) {
+    if (!WORKSPACE_TABS.includes(tabId)) return;
+
+    AppState.activeTabId = tabId;
+
+    // Sekme butonlarını güncelle
+    document.querySelectorAll(".chrome-tab").forEach((tab) => {
+      const isTarget = tab.getAttribute("data-tab") === tabId;
+      tab.classList.toggle("active", isTarget);
+      tab.setAttribute("aria-selected", isTarget ? "true" : "false");
+    });
+
+    // Sekme sayfalarını güncelle
+    document.querySelectorAll(".tab-page").forEach((page) => {
+      const pageId = page.getAttribute("id");
+      if (pageId === `page-${tabId}`) {
+        page.removeAttribute("hidden");
+        page.classList.add("active");
+      } else {
+        page.setAttribute("hidden", "");
+        page.classList.remove("active");
+      }
+    });
+
+    announce("Araçlar sayfasına geçildi");
+
+    // İlgili sekmenin seçili modülü yoksa ilk modülünü seç
+    const activeMod = AppState.activeModuleId[tabId];
+    const tabModules = AppState.modulesByTab[tabId] || [];
+    if (!activeMod && tabModules.length > 0) {
+      selectModule(tabModules[0].id, false, tabId);
+    }
+
+    // Aktif sekmenin menüsüne odaklan
+    const currentListEl = getTabElements(tabId).list;
+    if (currentListEl) {
+      const activeItem = currentListEl.querySelector('.tool-item.active, [aria-selected="true"]') || currentListEl.querySelector(".tool-item");
+      if (activeItem && document.activeElement && document.activeElement.tagName === "BODY") {
+        activeItem.focus();
+      }
+    }
+  }
+
+  /**
+   * Sekmelerin Tıklama Olaylarını Başlatır.
+   */
+  function setupWorkspaceTabs() {
+    if (dom.tabBtnTools) {
+      dom.tabBtnTools.addEventListener("click", () => switchTab("tools"));
+    }
+  }
+
+  /**
+   * Klavye Navigasyon Sistemi
+   */
+  function setupKeyboardNavigation() {
+    function bindListNavigation(listEl, tabId) {
+      if (!listEl) return;
+
+      listEl.addEventListener("keydown", (e) => {
+        const items = Array.from(listEl.querySelectorAll(".tool-item"));
+        if (items.length === 0) return;
+
+        const currentActiveIndex = items.findIndex((item) => item === document.activeElement);
+        let nextIndex = currentActiveIndex;
+
+        switch (e.key) {
+          case "ArrowDown":
+            e.preventDefault();
+            nextIndex = currentActiveIndex + 1;
+            if (nextIndex >= items.length) nextIndex = 0;
+            items[nextIndex].focus();
+            break;
+
+          case "ArrowUp":
+            e.preventDefault();
+            nextIndex = currentActiveIndex - 1;
+            if (nextIndex < 0) nextIndex = items.length - 1;
+            items[nextIndex].focus();
+            break;
+
+          case "Home":
+            e.preventDefault();
+            items[0].focus();
+            break;
+
+          case "End":
+            e.preventDefault();
+            items[items.length - 1].focus();
+            break;
+
+          case "Enter":
+          case " ":
+            e.preventDefault();
+            if (document.activeElement && document.activeElement.classList.contains("tool-item")) {
+              const modId = document.activeElement.getAttribute("data-id");
+              selectModule(modId, true, tabId);
+            }
+            break;
+        }
+      });
+    }
+
+    bindListNavigation(dom.toolList, "tools");
+
+    // Global Kısayollar
+    window.addEventListener("keydown", (e) => {
+      // Ctrl + 1: 1. Sekme (Araçlar)
+      if ((e.ctrlKey || e.metaKey) && (e.key === "1" || e.code === "Digit1")) {
+        e.preventDefault();
+        switchTab("tools");
+        return;
+      }
+
+      // Ctrl + , (Virgül) ile Ayarları Aç / Kapat (Discord kısayolu)
+      if ((e.ctrlKey || e.metaKey) && e.key === ",") {
+        e.preventDefault();
+        if (dom.settingsModal.hasAttribute("hidden")) {
+          openSettingsModal();
+        } else {
+          closeSettingsModal();
+        }
+        return;
+      }
+
+      // Ctrl + K veya Ctrl + M ile doğrudan aktif menüye odaklan
+      if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K" || e.key === "m" || e.key === "M")) {
+        e.preventDefault();
+        if (!dom.settingsModal.hasAttribute("hidden")) {
+          closeSettingsModal();
+        }
+        const currentListEl = getTabElements(AppState.activeTabId).list;
+        if (currentListEl) {
+          const activeTab = currentListEl.querySelector('.tool-item.active, [aria-selected="true"]') || currentListEl.querySelector(".tool-item");
+          if (activeTab) {
+            activeTab.focus();
+            announce("Menüye odaklanıldı");
+          }
+        }
+        return;
+      }
+
+      // Escape tuşu ile modalı kapat veya menüye dön
+      if (e.key === "Escape") {
+        if (!dom.settingsModal.hasAttribute("hidden")) {
+          e.preventDefault();
+          closeSettingsModal();
+          return;
+        }
+        const currentListEl = getTabElements(AppState.activeTabId).list;
+        if (currentListEl) {
+          const activeTab = currentListEl.querySelector('.tool-item.active, [aria-selected="true"]');
+          if (activeTab) {
+            activeTab.focus();
+            announce("Menüye geri dönüldü");
+          }
+        }
+      }
+
+      // Ctrl + V: Dosya Yüklemeli Araçlar İçin Doğrudan Panodan Yapıştırma
+      if ((e.ctrlKey || e.metaKey) && (e.key === "v" || e.key === "V")) {
+        const activeId = AppState.activeModuleId[AppState.activeTabId];
+        const isSettingsOpen = !dom.settingsModal.hasAttribute("hidden");
+        const activeTag = document.activeElement ? document.activeElement.tagName.toLowerCase() : "";
+        const isEditable = activeTag === "input" || activeTag === "textarea" || (document.activeElement && document.activeElement.isContentEditable);
+
+        // Ayarlar açıkken veya metin kutusunda yazı yazılırken varsayılan metin yapıştırmaya izin ver
+        if (isSettingsOpen || isEditable) {
+          return;
+        }
+
+        if (FILE_UPLOAD_MODULES.includes(activeId)) {
+          e.preventDefault();
+          window.dispatchEvent(new CustomEvent("module-paste", { detail: { moduleId: activeId } }));
+          return;
+        }
+      }
+    });
+  }
+
+  /**
+   * Uygulama Başlangıcı
+   */
+  async function initializeApp() {
+    setupWorkspaceTabs();
+    setupKeyboardNavigation();
+    setupSettingsEvents();
+
+    // pywebview API hazır olmasını bekle
+    const checkApiReady = async () => {
+      if (window.pywebview && window.pywebview.api) {
+        try {
+          // Ayarları yükle ve temayı uygula
+          await loadSettings();
+
+          // Araç modüllerini çek
+          const toolsMods = await window.pywebview.api.get_modules("tools");
+
+          AppState.modulesByTab.tools = toolsMods || [];
+          AppState.isReady = true;
+
+          // Menüyü oluştur
+          renderToolList("tools");
+
+          // İlk modülü otomatik seç
+          if (AppState.modulesByTab.tools.length > 0) {
+            selectModule(AppState.modulesByTab.tools[0].id, false, "tools");
+          }
+
+          announce(`${AppState.modulesByTab.tools.length} adet araç başarıyla yüklendi.`);
+        } catch (err) {
+          console.error("Modüller alınırken hata:", err);
+          showToast("Modül listesi alınamadı: " + err, "error");
+        }
+      } else {
+        setTimeout(checkApiReady, 100);
+      }
+    };
+
+    if (window.pywebview) {
+      checkApiReady();
+    } else {
+      window.addEventListener("pywebviewready", checkApiReady);
+      setTimeout(checkApiReady, 500);
+    }
+  }
+
+  // Global App nesnesini dışa aktar
+  window.App = {
+    callAction: callAction,
+    selectModule: selectModule,
+    switchTab: switchTab,
+    getActiveTabId: () => AppState.activeTabId,
+    showToast: showToast,
+    announce: announce,
+    openSettings: openSettingsModal,
+    closeSettings: closeSettingsModal,
+    getActiveModuleId: (tabId = null) => AppState.activeModuleId[tabId || AppState.activeTabId],
+    pasteClipboard: () => {
+      const activeId = AppState.activeModuleId[AppState.activeTabId];
+      if (activeId && FILE_UPLOAD_MODULES.includes(activeId)) {
+        window.dispatchEvent(new CustomEvent("module-paste", { detail: { moduleId: activeId } }));
+      }
+    },
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initializeApp);
+  } else {
+    initializeApp();
+  }
+})();

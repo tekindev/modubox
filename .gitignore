@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.tmp
+venv/
+.venv/
+env/
+
+# Büyük ikili (binary) araçlar (GitHub 100 MB dosya limiti nedeniyle hariç tutulur)
+modules/tools_tools/*.exe
+modules/tools_tools/*.old
+
+# Kullanıcı çalışma verileri ve çıktılar
+modules/veriler/cikti_belgeleri/
+
+# PyInstaller / Derleme çıktıları
+build/
+dist/
+*.spec
+
+# IDE / Sistem dosyaları
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,248 @@
+<div class="module-view" data-module="kripto_kodlayici">
+  <div class="module-header">
+    <div class="module-title-group">
+      <span class="module-icon-badge" aria-hidden="true"></span>
+      <div>
+        <h2 class="module-title" id="module-heading">Kripto & Kodlama</h2>
+        <p class="module-subtitle">Kriptografik özetler (Hash), Base64 ve URL kodlama / çözme araçları</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn btn-danger" id="crypto-btn-clear" aria-label="Girdiyi Temizle" title="Temizle">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        <span>Temizle</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Girdi Alanı -->
+  <div class="input-group">
+    <label for="crypto-input" class="input-label">
+      <span>İşlenecek Metin / Veri</span>
+      <span class="input-hint">Hash değerleri anlık olarak hesaplanır</span>
+    </label>
+    <textarea 
+      id="crypto-input" 
+      class="text-area-main" 
+      rows="4" 
+      placeholder="Hash hesaplamak veya kodlamak istediğiniz metni buraya yazın..."
+      spellcheck="false"
+      autofocus
+    ></textarea>
+  </div>
+
+  <!-- Hash Sonuçları Kartları -->
+  <section class="section-container" aria-label="Hash Özet Değerleri">
+    <h3 class="section-title">Kriptografik Hash Değerleri</h3>
+    <div class="hash-list">
+      <!-- MD5 -->
+      <div class="hash-item">
+        <div class="hash-header">
+          <span class="hash-algorithm">MD5</span>
+          <button type="button" class="btn btn-sm btn-secondary copy-hash-btn" data-target="hash-md5" aria-label="MD5 Değerini Kopyala">Kopyala</button>
+        </div>
+        <input type="text" id="hash-md5" class="hash-input-readonly" readonly placeholder="MD5 hash..." />
+      </div>
+      <!-- SHA-1 -->
+      <div class="hash-item">
+        <div class="hash-header">
+          <span class="hash-algorithm">SHA-1</span>
+          <button type="button" class="btn btn-sm btn-secondary copy-hash-btn" data-target="hash-sha1" aria-label="SHA-1 Değerini Kopyala">Kopyala</button>
+        </div>
+        <input type="text" id="hash-sha1" class="hash-input-readonly" readonly placeholder="SHA-1 hash..." />
+      </div>
+      <!-- SHA-256 -->
+      <div class="hash-item">
+        <div class="hash-header">
+          <span class="hash-algorithm">SHA-256</span>
+          <button type="button" class="btn btn-sm btn-secondary copy-hash-btn" data-target="hash-sha256" aria-label="SHA-256 Değerini Kopyala">Kopyala</button>
+        </div>
+        <input type="text" id="hash-sha256" class="hash-input-readonly" readonly placeholder="SHA-256 hash..." />
+      </div>
+      <!-- SHA-512 -->
+      <div class="hash-item">
+        <div class="hash-header">
+          <span class="hash-algorithm">SHA-512</span>
+          <button type="button" class="btn btn-sm btn-secondary copy-hash-btn" data-target="hash-sha512" aria-label="SHA-512 Değerini Kopyala">Kopyala</button>
+        </div>
+        <input type="text" id="hash-sha512" class="hash-input-readonly" readonly placeholder="SHA-512 hash..." />
+      </div>
+    </div>
+  </section>
+
+  <!-- Kodlama ve Çözme Araçları (Base64 & URL) -->
+  <section class="section-container" aria-label="Base64 ve URL Dönüştürücüler">
+    <h3 class="section-title">Kodlama ve Çözme (Encode / Decode)</h3>
+    <div class="encoder-grid">
+      <!-- Base64 -->
+      <div class="encoder-card">
+        <div class="card-header">
+          <span class="card-title">Base64</span>
+          <div class="card-actions">
+            <button type="button" class="btn btn-sm btn-primary" id="btn-b64-encode" aria-label="Metni Base64 Formatına Dönüştür">Kodla (Encode)</button>
+            <button type="button" class="btn btn-sm btn-secondary" id="btn-b64-decode" aria-label="Base64 Metnini Çöz">Çöz (Decode)</button>
+          </div>
+        </div>
+        <textarea id="b64-output" class="text-area-output" rows="3" placeholder="Base64 sonucu..." readonly></textarea>
+        <button type="button" class="btn btn-sm btn-secondary copy-output-btn" data-target="b64-output" aria-label="Base64 Sonucunu Kopyala">Sonucu Kopyala</button>
+      </div>
+
+      <!-- URL Encode -->
+      <div class="encoder-card">
+        <div class="card-header">
+          <span class="card-title">URL Kodlama</span>
+          <div class="card-actions">
+            <button type="button" class="btn btn-sm btn-primary" id="btn-url-encode" aria-label="Metni URL Kodlu Hale Getir">Kodla (Encode)</button>
+            <button type="button" class="btn btn-sm btn-secondary" id="btn-url-decode" aria-label="URL Kodlu Metni Çöz">Çöz (Decode)</button>
+          </div>
+        </div>
+        <textarea id="url-output" class="text-area-output" rows="3" placeholder="URL kodlama sonucu..." readonly></textarea>
+        <button type="button" class="btn btn-sm btn-secondary copy-output-btn" data-target="url-output" aria-label="URL Kodlama Sonucunu Kopyala">Sonucu Kopyala</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  (function initKriptoKodlayici() {
+    const cryptoInput = document.getElementById("crypto-input");
+    const hashMd5 = document.getElementById("hash-md5");
+    const hashSha1 = document.getElementById("hash-sha1");
+    const hashSha256 = document.getElementById("hash-sha256");
+    const hashSha512 = document.getElementById("hash-sha512");
+    const btnClear = document.getElementById("crypto-btn-clear");
+    const b64Output = document.getElementById("b64-output");
+    const urlOutput = document.getElementById("url-output");
+
+    let debounceTimer = null;
+
+    function calculateHashes() {
+      const text = cryptoInput.value;
+      if (!window.App || !window.App.callAction) return;
+
+      if (!text) {
+        hashMd5.value = "";
+        hashSha1.value = "";
+        hashSha256.value = "";
+        hashSha512.value = "";
+        return;
+      }
+
+      window.App.callAction("kripto_kodlayici", "generate_hashes", { text: text })
+        .then((res) => {
+          if (res.success && res.data) {
+            hashMd5.value = res.data.md5 || "";
+            hashSha1.value = res.data.sha1 || "";
+            hashSha256.value = res.data.sha256 || "";
+            hashSha512.value = res.data.sha512 || "";
+          }
+        })
+        .catch((err) => console.error("Hash calculation error:", err));
+    }
+
+    cryptoInput.addEventListener("input", () => {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(calculateHashes, 120);
+    });
+
+    // Base64 Encode
+    document.getElementById("btn-b64-encode").addEventListener("click", () => {
+      const text = cryptoInput.value;
+      if (!text) {
+        window.App.showToast("Lütfen bir girdi metni yazın!", "warning");
+        return;
+      }
+      window.App.callAction("kripto_kodlayici", "base64_encode", { text: text })
+        .then((res) => {
+          if (res.success) {
+            b64Output.value = res.data;
+            window.App.showToast("Base64 kodlama tamamlandı.", "success");
+            window.App.announce("Base64 kodlandı");
+          }
+        });
+    });
+
+    // Base64 Decode
+    document.getElementById("btn-b64-decode").addEventListener("click", () => {
+      const text = cryptoInput.value;
+      if (!text) {
+        window.App.showToast("Lütfen çözülecek Base64 metnini girin!", "warning");
+        return;
+      }
+      window.App.callAction("kripto_kodlayici", "base64_decode", { text: text })
+        .then((res) => {
+          if (res.success) {
+            b64Output.value = res.data;
+            window.App.showToast("Base64 çözme tamamlandı.", "success");
+            window.App.announce("Base64 çözüldü");
+          }
+        });
+    });
+
+    // URL Encode
+    document.getElementById("btn-url-encode").addEventListener("click", () => {
+      const text = cryptoInput.value;
+      if (!text) {
+        window.App.showToast("Lütfen bir girdi metni yazın!", "warning");
+        return;
+      }
+      window.App.callAction("kripto_kodlayici", "url_encode", { text: text })
+        .then((res) => {
+          if (res.success) {
+            urlOutput.value = res.data;
+            window.App.showToast("URL kodlama tamamlandı.", "success");
+            window.App.announce("URL kodlandı");
+          }
+        });
+    });
+
+    // URL Decode
+    document.getElementById("btn-url-decode").addEventListener("click", () => {
+      const text = cryptoInput.value;
+      if (!text) {
+        window.App.showToast("Lütfen çözülecek URL metnini girin!", "warning");
+        return;
+      }
+      window.App.callAction("kripto_kodlayici", "url_decode", { text: text })
+        .then((res) => {
+          if (res.success) {
+            urlOutput.value = res.data;
+            window.App.showToast("URL çözme tamamlandı.", "success");
+            window.App.announce("URL çözüldü");
+          }
+        });
+    });
+
+    // Hash Kopyalama Butonları
+    document.querySelectorAll(".copy-hash-btn, .copy-output-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const targetId = btn.dataset.target;
+        const targetEl = document.getElementById(targetId);
+        if (targetEl && targetEl.value) {
+          navigator.clipboard.writeText(targetEl.value).then(() => {
+            window.App.showToast("Kopyalandı: " + targetEl.value.substring(0, 16) + "...", "success");
+            window.App.announce("Değer panoya kopyalandı");
+          });
+        } else {
+          window.App.showToast("Kopyalanacak değer boş!", "warning");
+        }
+      });
+    });
+
+    // Temizle
+    btnClear.addEventListener("click", () => {
+      cryptoInput.value = "";
+      hashMd5.value = "";
+      hashSha1.value = "";
+      hashSha256.value = "";
+      hashSha512.value = "";
+      b64Output.value = "";
+      urlOutput.value = "";
+      cryptoInput.focus();
+      window.App.showToast("Alanlar temizlendi.", "info");
+      window.App.announce("Kripto alanları temizlendi");
+    });
+
+    setTimeout(calculateHashes, 100);
+  })();
+</script>

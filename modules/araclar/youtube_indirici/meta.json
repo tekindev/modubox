@@ -1,0 +1,7 @@
+{
+  "id": "youtube_indirici",
+  "name": "YouTube İndirici",
+  "description": "YouTube tekil video ve oynatma listesi (playlist) indirme, önizleme, MP4/MP3 format ve kalite seçimi",
+  "entry": "tool.py",
+  "icon": ""
+}

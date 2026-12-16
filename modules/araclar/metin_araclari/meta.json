@@ -1,0 +1,7 @@
+{
+  "id": "metin_araclari",
+  "name": "Metin Araçları",
+  "description": "Kelime sayacı, harf dönüştürücü ve metin analiz araçları",
+  "entry": "tool.py",
+  "icon": ""
+}

@@ -1,0 +1,1714 @@
+<div class="audio-editor-container" data-module="ses_duzenleyici">
+  <style>
+    /* ==========================================================================
+       Ses Düzenleme Aracı (ses_duzenleyici) - Scoped Stiller
+       Discord Teması ile Uyumlu (CSS Değişkenleri, Kesinlikle Emojisiz)
+       ========================================================================== */
+    .audio-editor-container {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow-y: auto;
+      padding: 20px;
+      gap: 16px;
+      color: var(--text-normal);
+      font-family: var(--font-main);
+      box-sizing: border-box;
+      background: var(--bg-primary);
+    }
+
+    /* Üst Başlık & Durum */
+    .ae-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .ae-title-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .ae-icon-badge {
+      width: 46px;
+      height: 46px;
+      border-radius: var(--radius-md);
+      background: rgba(88, 101, 242, 0.15);
+      border: 1px solid rgba(88, 101, 242, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--brand);
+      flex-shrink: 0;
+    }
+    .ae-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-header);
+      margin: 0 0 2px 0;
+      letter-spacing: -0.01em;
+    }
+    .ae-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin: 0;
+    }
+    .ae-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Kart Yapıları */
+    .ae-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+    .ae-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--text-header);
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 10px;
+    }
+
+    /* Buton ve Form Standartları */
+    .ae-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+      background: var(--bg-tertiary);
+      color: var(--text-normal);
+      user-select: none;
+    }
+    .ae-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-header);
+    }
+    .ae-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .ae-btn-primary {
+      background: var(--brand);
+      color: #ffffff;
+    }
+    .ae-btn-primary:hover:not(:disabled) {
+      background: var(--brand-hover);
+      color: #ffffff;
+    }
+    .ae-btn-success {
+      background: var(--status-success);
+      color: #0c381e;
+    }
+    .ae-btn-success:hover:not(:disabled) {
+      filter: brightness(1.08);
+      color: #0c381e;
+    }
+    .ae-btn-danger {
+      background: var(--status-danger);
+      color: #ffffff;
+    }
+    .ae-btn-danger:hover:not(:disabled) {
+      filter: brightness(1.1);
+      color: #ffffff;
+    }
+    .ae-btn-sm {
+      padding: 5px 10px;
+      font-size: 12px;
+      border-radius: var(--radius-sm);
+    }
+
+    /* Akış / Klip Zaman Çizelgesi */
+    .ae-timeline-track {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+    }
+    .ae-track-items {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      align-items: stretch;
+      min-height: 86px;
+    }
+    .ae-track-items::-webkit-scrollbar {
+      height: 6px;
+    }
+    .ae-track-items::-webkit-scrollbar-thumb {
+      background: var(--border-subtle);
+      border-radius: var(--radius-full);
+    }
+
+    .ae-clip-card {
+      flex: 0 0 230px;
+      background: var(--bg-tertiary);
+      border: 2px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      position: relative;
+    }
+    .ae-clip-card:hover {
+      border-color: rgba(88, 101, 242, 0.4);
+      background: var(--bg-hover);
+    }
+    .ae-clip-card.active {
+      border-color: var(--brand);
+      background: rgba(88, 101, 242, 0.12);
+      box-shadow: 0 0 0 1px var(--brand);
+    }
+    .ae-clip-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .ae-clip-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-secondary);
+      color: var(--brand-light);
+    }
+    .ae-clip-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-header);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin: 0;
+    }
+    .ae-clip-time-info {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .ae-clip-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 4px;
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 6px;
+    }
+    .ae-clip-btn-group {
+      display: flex;
+      gap: 4px;
+    }
+
+    /* Boş Durum (Empty State) */
+    .ae-empty-box {
+      border: 2px dashed var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 30px 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .ae-empty-box:hover, .ae-empty-box.dragover {
+      border-color: var(--brand);
+      background: rgba(88, 101, 242, 0.05);
+      color: var(--text-normal);
+    }
+
+    /* Dalga Formu (Waveform) & Zaman Göstergesi Alanı */
+    .ae-player-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .ae-waveform-wrapper {
+      position: relative;
+      background: #141619;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      height: 140px;
+      overflow: hidden;
+      cursor: crosshair;
+      user-select: none;
+    }
+    #aeWaveformCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .ae-playhead-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #ed4245;
+      pointer-events: none;
+      transform: translateX(-50%);
+      display: none;
+      z-index: 5;
+    }
+    .ae-playhead-line::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -4px;
+      width: 10px;
+      height: 10px;
+      background: #ed4245;
+      border-radius: 50%;
+    }
+    .ae-selection-overlay {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: rgba(88, 101, 242, 0.28);
+      border-left: 2px solid var(--brand);
+      border-right: 2px solid var(--brand);
+      pointer-events: none;
+      display: none;
+      z-index: 3;
+    }
+
+    /* Zaman Sayaçları (Dakika:Saniye:Salise) */
+    .ae-time-stats-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: var(--bg-tertiary);
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+    }
+    .ae-time-block {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .ae-time-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .ae-time-display {
+      font-family: var(--font-mono);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-header);
+      letter-spacing: 1px;
+    }
+    .ae-time-display.active-pos {
+      color: #5865f2;
+    }
+
+    /* Hassas Zaman Giriş Kutuları (Dakika, Saniye, Salise) */
+    .ae-precision-inputs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .ae-number-input {
+      width: 52px;
+      background: var(--bg-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      color: var(--text-header);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      text-align: center;
+      padding: 5px 2px;
+    }
+    .ae-number-input:focus {
+      outline: none;
+      border-color: var(--brand);
+    }
+    .ae-input-sep {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    /* Oynatma ve Eylem Butonları Paneli */
+    .ae-controls-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .ae-playback-btns {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ae-editing-btns {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Bildirim Kutusu */
+    .ae-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .ae-banner.success {
+      display: flex;
+      background: rgba(59, 165, 93, 0.15);
+      color: #3ba55d;
+      border: 1px solid rgba(59, 165, 93, 0.3);
+    }
+    .ae-banner.error {
+      display: flex;
+      background: rgba(237, 66, 69, 0.15);
+      color: #ed4245;
+      border: 1px solid rgba(237, 66, 69, 0.3);
+    }
+
+    /* Dışa Aktarma / İndirme Bölümü */
+    .ae-export-panel {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 14px;
+    }
+    .ae-export-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .ae-select {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      color: var(--text-header);
+      padding: 7px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .ae-select:focus {
+      outline: none;
+      border-color: var(--brand);
+    }
+
+    /* SVG İkonlar için Yardımcı */
+    .ae-svg-icon {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+      flex-shrink: 0;
+    }
+  </style>
+
+  <!-- Üst Başlık Bölümü -->
+  <header class="ae-header">
+    <div class="ae-title-group">
+      <div class="ae-icon-badge">
+        <svg class="ae-svg-icon" style="width:24px; height:24px;" viewBox="0 0 24 24">
+          <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="ae-title">Ses Düzenleme Aracı</h1>
+        <p class="ae-subtitle">Çoklu ses akışı, dakika:saniye:salise hassasiyetinde parça ayırma, kesme ve dinleme stüdyosu</p>
+      </div>
+    </div>
+
+    <div class="ae-header-actions">
+      <button id="aeBtnAddFiles" class="ae-btn ae-btn-primary" title="Bilgisayardan ses dosyası ekle">
+        <svg class="ae-svg-icon" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+        <span>Ses Dosyası Ekle</span>
+      </button>
+      <button id="aeBtnPaste" class="ae-btn" title="Panodaki ses dosyasını yapıştır (Ctrl+V)">
+        <svg class="ae-svg-icon" viewBox="0 0 24 24"><path d="M19 2h-4.18C14.4.84 13.3 0 12 0c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm7 18H5V4h2v3h10V4h2v16z"/></svg>
+        <span>Panodan Ekle</span>
+      </button>
+      <button id="aeBtnClearAll" class="ae-btn ae-btn-danger" style="display:none;" title="Tüm akışı temizle">
+        <span>Tümünü Temizle</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Bildirim Kutusu -->
+  <div id="aeBanner" class="ae-banner">
+    <span id="aeBannerText"></span>
+    <button id="aeBannerActionBtn" class="ae-btn ae-btn-sm ae-btn-success" style="display:none;">Klasörde Göster</button>
+  </div>
+
+  <!-- Kart 1: Zaman Çizelgesi ve Sıralı Parçalar Akışı -->
+  <div class="ae-card">
+    <div class="ae-card-header">
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <span>Ses Akışı Sıralaması (Timeline)</span>
+        <span id="aeClipCountBadge" style="font-size: 11px; padding: 2px 8px; border-radius: var(--radius-sm); background: var(--bg-tertiary); color: var(--text-muted);">0 parça</span>
+      </div>
+      <div style="font-size: 12px; color: var(--text-muted); font-family: var(--font-mono);">
+        Toplam Akış Süresi: <strong id="aeTotalFlowDuration" style="color: var(--text-header);">00:00.00</strong>
+      </div>
+    </div>
+
+    <div class="ae-timeline-track">
+      <!-- Boş Durum Kutusu -->
+      <div id="aeEmptyBox" class="ae-empty-box">
+        <svg class="ae-svg-icon" style="width:36px; height:36px; opacity:0.6;" viewBox="0 0 24 24">
+          <path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>
+        </svg>
+        <div style="font-weight: 600; color: var(--text-header);">Henüz ses kaydı eklenmedi</div>
+        <div style="font-size: 13px;">Ses dosyalarını buraya sürükleyin veya "Ses Dosyası Ekle" butonuna tıklayın. (MP3, WAV, M4A, FLAC, OGG)</div>
+      </div>
+
+      <!-- Klipler Listesi -->
+      <div id="aeTrackItems" class="ae-track-items" style="display: none;"></div>
+    </div>
+  </div>
+
+  <!-- Kart 2: Seçili Parça Dalga Formu ve Oynatıcı Kontrolleri -->
+  <div id="aePlayerCard" class="ae-card" style="display: none;">
+    <div class="ae-card-header">
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <span id="aeActiveClipLabel">Seçili Parça</span>
+        <span id="aeActiveClipRange" style="font-size: 11px; font-family: var(--font-mono); color: var(--brand-light); background: rgba(88, 101, 242, 0.15); padding: 2px 6px; border-radius: var(--radius-sm);"></span>
+      </div>
+      <div style="font-size: 12px; color: var(--text-muted);">
+        Dalga formunda tıklayarak imleci konumlandırın veya sürükleyerek bölge seçin
+      </div>
+    </div>
+
+    <div class="ae-player-panel">
+      <!-- İnteraktif Waveform Canvas Alanı -->
+      <div id="aeWaveformWrapper" class="ae-waveform-wrapper">
+        <canvas id="aeWaveformCanvas"></canvas>
+        <div id="aePlayheadLine" class="ae-playhead-line"></div>
+        <div id="aeSelectionOverlay" class="ae-selection-overlay"></div>
+      </div>
+
+      <!-- Zaman Sayaçları Çubuğu (Dakika : Saniye : Salise) -->
+      <div class="ae-time-stats-bar">
+        <!-- Oynatma İmleci Konumu -->
+        <div class="ae-time-block">
+          <span class="ae-time-label">Oynatıcı İmleci</span>
+          <span id="aeCurrentTimeDisplay" class="ae-time-display active-pos">00:00.00</span>
+        </div>
+
+        <!-- Akış İçi Global Konum -->
+        <div class="ae-time-block">
+          <span class="ae-time-label">Tüm Akıştaki Konum</span>
+          <span id="aeGlobalTimeDisplay" class="ae-time-display">00:00.00</span>
+        </div>
+
+        <!-- Seçim Başlangıcı (Giriş Kutusu) -->
+        <div class="ae-time-block">
+          <span class="ae-time-label">Seçim Başlangıcı (Dk : Sn . Sl)</span>
+          <div class="ae-precision-inputs">
+            <input type="number" id="aeInMin" class="ae-number-input" min="0" max="999" value="00" title="Dakika">
+            <span class="ae-input-sep">:</span>
+            <input type="number" id="aeInSec" class="ae-number-input" min="0" max="59" value="00" title="Saniye">
+            <span class="ae-input-sep">.</span>
+            <input type="number" id="aeInCs" class="ae-number-input" min="0" max="99" value="00" title="Salise (1/100 sn)">
+            <button id="aeBtnSetInHere" class="ae-btn ae-btn-sm" title="İmleci Başlangıç Yap">İşaretle [</button>
+          </div>
+        </div>
+
+        <!-- Seçim Bitişi (Giriş Kutusu) -->
+        <div class="ae-time-block">
+          <span class="ae-time-label">Seçim Bitişi (Dk : Sn . Sl)</span>
+          <div class="ae-precision-inputs">
+            <input type="number" id="aeOutMin" class="ae-number-input" min="0" max="999" value="00" title="Dakika">
+            <span class="ae-input-sep">:</span>
+            <input type="number" id="aeOutSec" class="ae-number-input" min="0" max="59" value="00" title="Saniye">
+            <span class="ae-input-sep">.</span>
+            <input type="number" id="aeOutCs" class="ae-number-input" min="0" max="99" value="00" title="Salise (1/100 sn)">
+            <button id="aeBtnSetOutHere" class="ae-btn ae-btn-sm" title="İmleci Bitiş Yap">İşaretle ]</button>
+          </div>
+        </div>
+
+        <!-- Seçilen Bölge Süresi -->
+        <div class="ae-time-block">
+          <span class="ae-time-label">Seçilen Bölge</span>
+          <span id="aeSelectionDurationDisplay" class="ae-time-display">00:00.00</span>
+        </div>
+      </div>
+
+      <!-- Oynatma ve Düzenleme Butonları -->
+      <div class="ae-controls-bar">
+        <!-- Dinleme Butonları -->
+        <div class="ae-playback-btns">
+          <button id="aeBtnPlaySelection" class="ae-btn ae-btn-primary" title="Yalnızca işaretlenen dakika-saniye-salise aralığını dinle">
+            <svg class="ae-svg-icon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            <span>Seçilen Kısmı Dinle</span>
+          </button>
+          <button id="aeBtnPlayClip" class="ae-btn" title="Yalnızca seçili klibin tamamını dinle">
+            <svg class="ae-svg-icon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            <span>Seçili Parçayı Dinle</span>
+          </button>
+          <button id="aeBtnPlayAll" class="ae-btn ae-btn-success" title="Akıştaki tüm parçaları baştan sona birleşik dinle">
+            <svg class="ae-svg-icon" viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8 12.5v-9l6 4.5-6 4.5z"/></svg>
+            <span>Tüm Akışı Dinle</span>
+          </button>
+          <button id="aeBtnStop" class="ae-btn" title="Oynatmayı Durdur (Boşluk Tuşu)">
+            <svg class="ae-svg-icon" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>
+            <span>Durdur</span>
+          </button>
+        </div>
+
+        <!-- Düzenleme Eylemleri (Ayırma, Silme) -->
+        <div class="ae-editing-btns">
+          <button id="aeBtnSplitPlayhead" class="ae-btn" title="Klibi tam oynatma imlecinin olduğu saniyeden ikiye böl">
+            <svg class="ae-svg-icon" viewBox="0 0 24 24"><path d="M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z"/></svg>
+            <span>İmleçten Böl / Ayır</span>
+          </button>
+          <button id="aeBtnSplitSelection" class="ae-btn ae-btn-primary" title="Seçili dakika-saniye-salise aralığını akışa bağımsız yeni bir parça olarak ekle">
+            <svg class="ae-svg-icon" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+            <span>Seçili Kısmı Ayrı Parça Yap</span>
+          </button>
+          <button id="aeBtnDeleteRange" class="ae-btn ae-btn-danger" title="Seçilen dakika-saniye-salise aralığını parçadan çıkar (aradaki kısmı sil)">
+            <svg class="ae-svg-icon" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+            <span>Seçili Kısmı Sil</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dışa Aktarma / İndirme Paneli -->
+    <div class="ae-export-panel">
+      <div class="ae-export-left">
+        <label for="aeExportFormat" style="font-size: 13px; font-weight: 600; color: var(--text-header);">Format:</label>
+        <select id="aeExportFormat" class="ae-select">
+          <option value="mp3">MP3 (320 kbps)</option>
+          <option value="wav">WAV (Kayıpsız)</option>
+          <option value="flac">FLAC</option>
+          <option value="m4a">M4A / AAC</option>
+        </select>
+      </div>
+
+      <div style="display: flex; gap: 8px;">
+        <button id="aeBtnExportClip" class="ae-btn" title="Yalnızca seçili klibi bilgisayara kaydet">
+          <svg class="ae-svg-icon" viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z"/></svg>
+          <span>Seçili Parçayı İndir</span>
+        </button>
+        <button id="aeBtnExportAll" class="ae-btn ae-btn-success" title="Akıştaki tüm parçaları birleştirip tek bir dosya olarak indir">
+          <svg class="ae-svg-icon" viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z"/></svg>
+          <span>Tüm Akışı İndir</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gizli HTML5 Dosya Yükleyici (Yedek) -->
+  <input type="file" id="aeFileInputHidden" multiple accept="audio/*" style="display: none;">
+
+  <!-- JavaScript Mantığı -->
+  <script>
+    (function () {
+      "use strict";
+
+      const MODULE_ID = "ses_duzenleyici";
+
+      // -----------------------------------------------------------------------
+      // Durum Yönetimi (State)
+      // -----------------------------------------------------------------------
+      const state = {
+        clips: [],            // Akıştaki parçalar: [{ id, name, path, preview_path, duration, data_url, audioBuffer, globalStart, globalEnd }]
+        activeClipIndex: -1,  // Seçili klip dizini
+        selectionStart: 0.0,  // Seçim başlangıcı (saniye cinsinden, klip içi)
+        selectionEnd: 0.0,    // Seçim bitişi (saniye cinsinden, klip içi)
+        playheadPos: 0.0,     // İmleç pozisyonu (saniye cinsinden, klip içi)
+        isPlaying: false,     // Ses çalıyor mu?
+        playMode: null,       // 'selection' | 'clip' | 'all'
+        audioCtx: null,       // Web Audio Context
+        activeSource: null,   // Aktif AudioBufferSourceNode
+        activeSequenceIndex: 0,// 'all' modunda çalınan sıradaki klip indeksi
+        playbackStartTime: 0, // performance.now() bazlı oynatma başlama zamanı
+        playbackStartOffset: 0,
+        animFrameId: null,
+        isDraggingSelection: false,
+        dragStartX: 0
+      };
+
+      // -----------------------------------------------------------------------
+      // DOM Elemanları
+      // -----------------------------------------------------------------------
+      const dom = {
+        btnAddFiles: document.getElementById("aeBtnAddFiles"),
+        btnPaste: document.getElementById("aeBtnPaste"),
+        btnClearAll: document.getElementById("aeBtnClearAll"),
+        fileInputHidden: document.getElementById("aeFileInputHidden"),
+        banner: document.getElementById("aeBanner"),
+        bannerText: document.getElementById("aeBannerText"),
+        bannerActionBtn: document.getElementById("aeBannerActionBtn"),
+        clipCountBadge: document.getElementById("aeClipCountBadge"),
+        totalFlowDuration: document.getElementById("aeTotalFlowDuration"),
+        emptyBox: document.getElementById("aeEmptyBox"),
+        trackItems: document.getElementById("aeTrackItems"),
+        playerCard: document.getElementById("aePlayerCard"),
+        activeClipLabel: document.getElementById("aeActiveClipLabel"),
+        activeClipRange: document.getElementById("aeActiveClipRange"),
+        waveformWrapper: document.getElementById("aeWaveformWrapper"),
+        waveformCanvas: document.getElementById("aeWaveformCanvas"),
+        playheadLine: document.getElementById("aePlayheadLine"),
+        selectionOverlay: document.getElementById("aeSelectionOverlay"),
+        currentTimeDisplay: document.getElementById("aeCurrentTimeDisplay"),
+        globalTimeDisplay: document.getElementById("aeGlobalTimeDisplay"),
+        selectionDurationDisplay: document.getElementById("aeSelectionDurationDisplay"),
+        inMin: document.getElementById("aeInMin"),
+        inSec: document.getElementById("aeInSec"),
+        inCs: document.getElementById("aeInCs"),
+        outMin: document.getElementById("aeOutMin"),
+        outSec: document.getElementById("aeOutSec"),
+        outCs: document.getElementById("aeOutCs"),
+        btnSetInHere: document.getElementById("aeBtnSetInHere"),
+        btnSetOutHere: document.getElementById("aeBtnSetOutHere"),
+        btnPlaySelection: document.getElementById("aeBtnPlaySelection"),
+        btnPlayClip: document.getElementById("aeBtnPlayClip"),
+        btnPlayAll: document.getElementById("aeBtnPlayAll"),
+        btnStop: document.getElementById("aeBtnStop"),
+        btnSplitPlayhead: document.getElementById("aeBtnSplitPlayhead"),
+        btnSplitSelection: document.getElementById("aeBtnSplitSelection"),
+        btnDeleteRange: document.getElementById("aeBtnDeleteRange"),
+        exportFormat: document.getElementById("aeExportFormat"),
+        btnExportClip: document.getElementById("aeBtnExportClip"),
+        btnExportAll: document.getElementById("aeBtnExportAll")
+      };
+
+      // -----------------------------------------------------------------------
+      // Python Köprüsü (callAction)
+      // -----------------------------------------------------------------------
+      async function callAction(action, params = {}) {
+        if (window.App && typeof window.App.callAction === "function") {
+          const res = await window.App.callAction(MODULE_ID, action, params);
+          if (res && typeof res === "object" && res.data !== undefined) {
+            return res.data;
+          }
+          return res || {};
+        } else if (window.pywebview && window.pywebview.api) {
+          const res = await window.pywebview.api.call_module_action(MODULE_ID, action, params);
+          if (res && typeof res === "object" && res.data !== undefined) {
+            return res.data;
+          }
+          return res || {};
+        }
+        throw new Error("Masaüstü köprüsü hazır değil.");
+      }
+
+      function showToast(msg, type = "info") {
+        if (window.App && typeof window.App.showToast === "function") {
+          window.App.showToast(msg, type);
+        } else {
+          showBanner(msg, type === "error" ? "error" : "success");
+        }
+      }
+
+      function showBanner(text, type = "success", targetPath = null) {
+        dom.banner.className = "ae-banner " + type;
+        dom.bannerText.textContent = text;
+        if (targetPath) {
+          dom.bannerActionBtn.style.display = "inline-flex";
+          dom.bannerActionBtn.onclick = () => {
+            callAction("open_in_explorer", { file_path: targetPath });
+          };
+        } else {
+          dom.bannerActionBtn.style.display = "none";
+        }
+        dom.banner.style.display = "flex";
+      }
+
+      function hideBanner() {
+        dom.banner.style.display = "none";
+      }
+
+      // -----------------------------------------------------------------------
+      // Zaman Dönüşümleri (Dakika : Saniye : Salise <-> Saniye Float)
+      // 1 Salise = 0.01 Saniye (10 ms)
+      // -----------------------------------------------------------------------
+      function secToParts(totalSec) {
+        if (isNaN(totalSec) || totalSec < 0) totalSec = 0;
+        const totalCs = Math.round(totalSec * 100);
+        const min = Math.floor(totalCs / 6000);
+        const remCs = totalCs % 6000;
+        const sec = Math.floor(remCs / 100);
+        const cs = remCs % 100;
+        return { min, sec, cs };
+      }
+
+      function partsToSec(min, sec, cs) {
+        return (parseInt(min) || 0) * 60 + (parseInt(sec) || 0) + (parseInt(cs) || 0) / 100;
+      }
+
+      function formatTime(totalSec) {
+        const p = secToParts(totalSec);
+        const mm = String(p.min).padStart(2, "0");
+        const ss = String(p.sec).padStart(2, "0");
+        const cc = String(p.cs).padStart(2, "0");
+        return `${mm}:${ss}.${cc}`;
+      }
+
+      // -----------------------------------------------------------------------
+      // Web Audio API Başlatma & Çözme (Decoding)
+      // -----------------------------------------------------------------------
+      function getAudioContext() {
+        if (!state.audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          state.audioCtx = new AudioContextClass();
+        }
+        if (state.audioCtx.state === "suspended") {
+          state.audioCtx.resume();
+        }
+        return state.audioCtx;
+      }
+
+      async function decodeClipDataUrl(dataUrl) {
+        const ctx = getAudioContext();
+        // data:audio/wav;base64,... verisini ArrayBuffer'a çevir
+        const base64Str = dataUrl.split(",")[1];
+        const binaryStr = atob(base64Str);
+        const len = binaryStr.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) {
+          bytes[i] = binaryStr.charCodeAt(i);
+        }
+        return await ctx.decodeAudioData(bytes.buffer.slice(0));
+      }
+
+      // -----------------------------------------------------------------------
+      // Akış Zaman Çizelgesi Hesaplaması (Global Başlangıç / Bitiş)
+      // -----------------------------------------------------------------------
+      function recalculateTimeline() {
+        let runningTime = 0.0;
+        state.clips.forEach((clip, idx) => {
+          clip.globalStart = runningTime;
+          clip.globalEnd = runningTime + clip.duration;
+          runningTime += clip.duration;
+        });
+
+        dom.totalFlowDuration.textContent = formatTime(runningTime);
+        dom.clipCountBadge.textContent = `${state.clips.length} parça`;
+
+        if (state.clips.length === 0) {
+          dom.emptyBox.style.display = "flex";
+          dom.trackItems.style.display = "none";
+          dom.playerCard.style.display = "none";
+          dom.btnClearAll.style.display = "none";
+          state.activeClipIndex = -1;
+        } else {
+          dom.emptyBox.style.display = "none";
+          dom.trackItems.style.display = "flex";
+          dom.playerCard.style.display = "flex";
+          dom.btnClearAll.style.display = "inline-flex";
+          if (state.activeClipIndex < 0 || state.activeClipIndex >= state.clips.length) {
+            selectClip(0);
+          }
+        }
+        renderTrackItems();
+      }
+
+      // -----------------------------------------------------------------------
+      // Akıştaki Klipleri Çizme (Track Items Render)
+      // -----------------------------------------------------------------------
+      function renderTrackItems() {
+        dom.trackItems.innerHTML = "";
+
+        state.clips.forEach((clip, idx) => {
+          const card = document.createElement("div");
+          card.className = "ae-clip-card" + (idx === state.activeClipIndex ? " active" : "");
+          card.onclick = () => selectClip(idx);
+
+          card.innerHTML = `
+            <div class="ae-clip-header">
+              <span class="ae-clip-badge">${idx + 1}. Ses</span>
+              <span style="font-size:11px; color:var(--text-muted); font-family:var(--font-mono);">${formatTime(clip.duration)}</span>
+            </div>
+            <p class="ae-clip-title" title="${escapeHtml(clip.name)}">${escapeHtml(clip.name)}</p>
+            <div class="ae-clip-time-info">
+              <span>Akış Aralığı:</span>
+              <strong style="color:var(--brand-light);">${formatTime(clip.globalStart)} - ${formatTime(clip.globalEnd)}</strong>
+            </div>
+            <div class="ae-clip-actions" onclick="event.stopPropagation();">
+              <div class="ae-clip-btn-group">
+                <button class="ae-btn ae-btn-sm" title="Sola / Öne Taşı" ${idx === 0 ? "disabled" : ""} onclick="window.aeMoveClip(${idx}, -1)">
+                  <svg class="ae-svg-icon" viewBox="0 0 24 24"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+                </button>
+                <button class="ae-btn ae-btn-sm" title="Sağa / Arkaya Taşı" ${idx === state.clips.length - 1 ? "disabled" : ""} onclick="window.aeMoveClip(${idx}, 1)">
+                  <svg class="ae-svg-icon" viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
+                </button>
+              </div>
+              <button class="ae-btn ae-btn-sm ae-btn-danger" title="Bu parçayı kaldır" onclick="window.aeRemoveClip(${idx})">
+                <svg class="ae-svg-icon" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+              </button>
+            </div>
+          `;
+          dom.trackItems.appendChild(card);
+        });
+      }
+
+      window.aeMoveClip = function (index, direction) {
+        stopPlayback();
+        const targetIdx = index + direction;
+        if (targetIdx < 0 || targetIdx >= state.clips.length) return;
+        const temp = state.clips[index];
+        state.clips[index] = state.clips[targetIdx];
+        state.clips[targetIdx] = temp;
+        state.activeClipIndex = targetIdx;
+        recalculateTimeline();
+      };
+
+      window.aeRemoveClip = function (index) {
+        stopPlayback();
+        state.clips.splice(index, 1);
+        if (state.activeClipIndex >= state.clips.length) {
+          state.activeClipIndex = state.clips.length - 1;
+        }
+        recalculateTimeline();
+        showToast("Parça akıştan kaldırıldı.", "info");
+      };
+
+      // -----------------------------------------------------------------------
+      // Klip Seçme Eylemi
+      // Kullanıcı klibe bastığında: Oynatıcı otomatik olarak o klibin
+      // başladığı ve bittiği saniyeler arasına odaklanır.
+      // -----------------------------------------------------------------------
+      function selectClip(index) {
+        if (index < 0 || index >= state.clips.length) return;
+        stopPlayback();
+
+        state.activeClipIndex = index;
+        const clip = state.clips[index];
+
+        // Seçim ve imleç değerlerini sıfırla/başlat
+        state.selectionStart = 0.0;
+        state.selectionEnd = clip.duration;
+        state.playheadPos = 0.0;
+
+        // Arayüz etiketlerini güncelle
+        dom.activeClipLabel.textContent = `${index + 1}. Ses: ${clip.name}`;
+        dom.activeClipRange.textContent = `Akış: ${formatTime(clip.globalStart)} - ${formatTime(clip.globalEnd)} (Süre: ${formatTime(clip.duration)})`;
+
+        // Giriş kutularını güncelle
+        updateTimeInputs();
+        updateTimeDisplays();
+
+        // Kart vurgularını tazele
+        const cards = dom.trackItems.querySelectorAll(".ae-clip-card");
+        cards.forEach((c, i) => c.classList.toggle("active", i === index));
+
+        // Waveform çiz
+        drawWaveform();
+        updatePlayheadAndSelectionDOM();
+      }
+
+      // -----------------------------------------------------------------------
+      // Zaman Giriş Kutuları ve Göstergeleri Eşitleme
+      // -----------------------------------------------------------------------
+      function updateTimeInputs() {
+        const pIn = secToParts(state.selectionStart);
+        dom.inMin.value = String(pIn.min).padStart(2, "0");
+        dom.inSec.value = String(pIn.sec).padStart(2, "0");
+        dom.inCs.value = String(pIn.cs).padStart(2, "0");
+
+        const pOut = secToParts(state.selectionEnd);
+        dom.outMin.value = String(pOut.min).padStart(2, "0");
+        dom.outSec.value = String(pOut.sec).padStart(2, "0");
+        dom.outCs.value = String(pOut.cs).padStart(2, "0");
+
+        const selDur = Math.max(0, state.selectionEnd - state.selectionStart);
+        dom.selectionDurationDisplay.textContent = formatTime(selDur);
+      }
+
+      function updateTimeDisplays() {
+        dom.currentTimeDisplay.textContent = formatTime(state.playheadPos);
+        const clip = state.clips[state.activeClipIndex];
+        if (clip) {
+          const globalPos = clip.globalStart + state.playheadPos;
+          dom.globalTimeDisplay.textContent = formatTime(globalPos);
+        } else {
+          dom.globalTimeDisplay.textContent = "00:00.00";
+        }
+      }
+
+      // Giriş kutularından değer değiştiğinde
+      function onInputsChanged() {
+        const clip = state.clips[state.activeClipIndex];
+        if (!clip) return;
+
+        let inSec = partsToSec(dom.inMin.value, dom.inSec.value, dom.inCs.value);
+        let outSec = partsToSec(dom.outMin.value, dom.outSec.value, dom.outCs.value);
+
+        inSec = Math.max(0, Math.min(clip.duration, inSec));
+        outSec = Math.max(inSec, Math.min(clip.duration, outSec));
+
+        state.selectionStart = inSec;
+        state.selectionEnd = outSec;
+
+        updateTimeInputs();
+        updatePlayheadAndSelectionDOM();
+      }
+
+      [dom.inMin, dom.inSec, dom.inCs, dom.outMin, dom.outSec, dom.outCs].forEach((el) => {
+        el.addEventListener("change", onInputsChanged);
+        el.addEventListener("input", onInputsChanged);
+      });
+
+      dom.btnSetInHere.onclick = () => {
+        state.selectionStart = state.playheadPos;
+        if (state.selectionEnd < state.selectionStart) {
+          state.selectionEnd = state.selectionStart;
+        }
+        updateTimeInputs();
+        updatePlayheadAndSelectionDOM();
+      };
+
+      dom.btnSetOutHere.onclick = () => {
+        state.selectionEnd = state.playheadPos;
+        if (state.selectionStart > state.selectionEnd) {
+          state.selectionStart = state.selectionEnd;
+        }
+        updateTimeInputs();
+        updatePlayheadAndSelectionDOM();
+      };
+
+      // -----------------------------------------------------------------------
+      // Dalga Formu Çizimi (Canvas Waveform)
+      // -----------------------------------------------------------------------
+      function drawWaveform() {
+        const canvas = dom.waveformCanvas;
+        const wrapper = dom.waveformWrapper;
+        const rect = wrapper.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+
+        const ctx = canvas.getContext("2d");
+        ctx.scale(dpr, dpr);
+
+        const width = rect.width;
+        const height = rect.height;
+
+        // Arka plan
+        ctx.fillStyle = "#141619";
+        ctx.fillRect(0, 0, width, height);
+
+        // Izgara çizgileri (dakika/saniye cetveli hissi için)
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.05)";
+        ctx.lineWidth = 1;
+        for (let x = 0; x < width; x += 40) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, height);
+          ctx.stroke();
+        }
+
+        const clip = state.clips[state.activeClipIndex];
+        if (!clip || !clip.audioBuffer) return;
+
+        const buffer = clip.audioBuffer;
+        const channelData = buffer.getChannelData(0);
+        const step = Math.ceil(channelData.length / width);
+        const amp = height / 2;
+
+        ctx.fillStyle = "#5865f2";
+
+        for (let i = 0; i < width; i++) {
+          let min = 1.0;
+          let max = -1.0;
+          const startIdx = i * step;
+          const endIdx = Math.min(startIdx + step, channelData.length);
+
+          for (let j = startIdx; j < endIdx; j++) {
+            const datum = channelData[j];
+            if (datum < min) min = datum;
+            if (datum > max) max = datum;
+          }
+
+          if (max < min) {
+            min = 0;
+            max = 0;
+          }
+
+          const y1 = Math.max(1, (1 + min) * amp);
+          const y2 = Math.min(height - 1, (1 + max) * amp);
+          const barHeight = Math.max(2, y2 - y1);
+
+          ctx.fillRect(i, y1, 1, barHeight);
+        }
+
+        // Merkez referans çizgisi
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.15)";
+        ctx.beginPath();
+        ctx.moveTo(0, amp);
+        ctx.lineTo(width, amp);
+        ctx.stroke();
+      }
+
+      function updatePlayheadAndSelectionDOM() {
+        const clip = state.clips[state.activeClipIndex];
+        if (!clip || clip.duration <= 0) {
+          dom.playheadLine.style.display = "none";
+          dom.selectionOverlay.style.display = "none";
+          return;
+        }
+
+        const rect = dom.waveformWrapper.getBoundingClientRect();
+        const width = rect.width;
+
+        // Playhead pozisyonu
+        const playheadPct = Math.max(0, Math.min(1, state.playheadPos / clip.duration));
+        const playheadPx = playheadPct * width;
+        dom.playheadLine.style.display = "block";
+        dom.playheadLine.style.left = `${playheadPx}px`;
+
+        // Seçim aralığı
+        if (state.selectionEnd > state.selectionStart) {
+          const startPct = Math.max(0, state.selectionStart / clip.duration);
+          const endPct = Math.min(1, state.selectionEnd / clip.duration);
+          const leftPx = startPct * width;
+          const selWidth = (endPct - startPct) * width;
+
+          dom.selectionOverlay.style.display = "block";
+          dom.selectionOverlay.style.left = `${leftPx}px`;
+          dom.selectionOverlay.style.width = `${selWidth}px`;
+        } else {
+          dom.selectionOverlay.style.display = "none";
+        }
+      }
+
+      // Dalga formu üzerinde fareyle tıklama ve bölge seçme
+      dom.waveformWrapper.addEventListener("mousedown", (e) => {
+        const clip = state.clips[state.activeClipIndex];
+        if (!clip) return;
+
+        const rect = dom.waveformWrapper.getBoundingClientRect();
+        const clickX = e.clientX - rect.left;
+        const clickedSec = Math.max(0, Math.min(clip.duration, (clickX / rect.width) * clip.duration));
+
+        state.playheadPos = clickedSec;
+        state.selectionStart = clickedSec;
+        state.selectionEnd = clickedSec;
+        state.isDraggingSelection = true;
+        state.dragStartX = clickedSec;
+
+        updateTimeInputs();
+        updateTimeDisplays();
+        updatePlayheadAndSelectionDOM();
+      });
+
+      window.addEventListener("mousemove", (e) => {
+        if (!state.isDraggingSelection) return;
+        const clip = state.clips[state.activeClipIndex];
+        if (!clip) return;
+
+        const rect = dom.waveformWrapper.getBoundingClientRect();
+        const currentX = e.clientX - rect.left;
+        const currentSec = Math.max(0, Math.min(clip.duration, (currentX / rect.width) * clip.duration));
+
+        if (currentSec >= state.dragStartX) {
+          state.selectionStart = state.dragStartX;
+          state.selectionEnd = currentSec;
+        } else {
+          state.selectionStart = currentSec;
+          state.selectionEnd = state.dragStartX;
+        }
+
+        state.playheadPos = currentSec;
+        updateTimeInputs();
+        updateTimeDisplays();
+        updatePlayheadAndSelectionDOM();
+      });
+
+      window.addEventListener("mouseup", () => {
+        if (state.isDraggingSelection) {
+          state.isDraggingSelection = false;
+        }
+      });
+
+      window.addEventListener("resize", () => {
+        if (state.activeClipIndex >= 0) {
+          drawWaveform();
+          updatePlayheadAndSelectionDOM();
+        }
+      });
+
+      // -----------------------------------------------------------------------
+      // Oynatma Motoru (Web Audio API Playback)
+      // -----------------------------------------------------------------------
+      function stopPlayback() {
+        if (state.activeSource) {
+          try {
+            state.activeSource.stop();
+            state.activeSource.disconnect();
+          } catch (e) {}
+          state.activeSource = null;
+        }
+        if (state.animFrameId) {
+          cancelAnimationFrame(state.animFrameId);
+          state.animFrameId = null;
+        }
+        state.isPlaying = false;
+        state.playMode = null;
+      }
+
+      // 1. Seçilen Bölgeyi Dinle
+      dom.btnPlaySelection.onclick = () => {
+        const clip = state.clips[state.activeClipIndex];
+        if (!clip || !clip.audioBuffer) return;
+
+        stopPlayback();
+        const ctx = getAudioContext();
+
+        const sStart = state.selectionStart;
+        const sEnd = state.selectionEnd > state.selectionStart ? state.selectionEnd : clip.duration;
+        const dur = sEnd - sStart;
+        if (dur <= 0.02) return;
+
+        const source = ctx.createBufferSource();
+        source.buffer = clip.audioBuffer;
+        source.connect(ctx.destination);
+
+        state.activeSource = source;
+        state.isPlaying = true;
+        state.playMode = "selection";
+        state.playbackStartTime = performance.now();
+        state.playbackStartOffset = sStart;
+
+        source.start(0, sStart, dur);
+        source.onended = () => {
+          if (state.playMode === "selection") {
+            stopPlayback();
+            state.playheadPos = sStart;
+            updateTimeDisplays();
+            updatePlayheadAndSelectionDOM();
+          }
+        };
+
+        animatePlayhead(() => sEnd);
+      };
+
+      // 2. Seçili Parçayı Dinle
+      dom.btnPlayClip.onclick = () => {
+        const clip = state.clips[state.activeClipIndex];
+        if (!clip || !clip.audioBuffer) return;
+
+        stopPlayback();
+        const ctx = getAudioContext();
+
+        const startOffset = state.playheadPos >= clip.duration ? 0 : state.playheadPos;
+        const dur = clip.duration - startOffset;
+
+        const source = ctx.createBufferSource();
+        source.buffer = clip.audioBuffer;
+        source.connect(ctx.destination);
+
+        state.activeSource = source;
+        state.isPlaying = true;
+        state.playMode = "clip";
+        state.playbackStartTime = performance.now();
+        state.playbackStartOffset = startOffset;
+
+        source.start(0, startOffset, dur);
+        source.onended = () => {
+          if (state.playMode === "clip") {
+            stopPlayback();
+            state.playheadPos = 0;
+            updateTimeDisplays();
+            updatePlayheadAndSelectionDOM();
+          }
+        };
+
+        animatePlayhead(() => clip.duration);
+      };
+
+      // 3. Tüm Akışı Dinle (Master Playlist Playback)
+      dom.btnPlayAll.onclick = () => {
+        if (state.clips.length === 0) return;
+        stopPlayback();
+        playSequenceFrom(0, 0);
+      };
+
+      function playSequenceFrom(clipIndex, offsetSec) {
+        if (clipIndex >= state.clips.length) {
+          stopPlayback();
+          showToast("Tüm akışın çalınması tamamlandı.", "success");
+          return;
+        }
+
+        // İlgili klibi seç ve göster
+        selectClip(clipIndex);
+
+        const clip = state.clips[clipIndex];
+        if (!clip || !clip.audioBuffer) return;
+
+        const ctx = getAudioContext();
+        const dur = clip.duration - offsetSec;
+
+        const source = ctx.createBufferSource();
+        source.buffer = clip.audioBuffer;
+        source.connect(ctx.destination);
+
+        state.activeSource = source;
+        state.isPlaying = true;
+        state.playMode = "all";
+        state.activeSequenceIndex = clipIndex;
+        state.playbackStartTime = performance.now();
+        state.playbackStartOffset = offsetSec;
+
+        source.start(0, offsetSec, dur);
+        source.onended = () => {
+          if (state.playMode === "all" && state.activeSequenceIndex === clipIndex) {
+            playSequenceFrom(clipIndex + 1, 0);
+          }
+        };
+
+        animatePlayhead(() => clip.duration);
+      }
+
+      dom.btnStop.onclick = () => {
+        stopPlayback();
+        updateTimeDisplays();
+        updatePlayheadAndSelectionDOM();
+      };
+
+      // Space tuşu ile oynat / durdur
+      window.addEventListener("keydown", (e) => {
+        if (e.code === "Space" && e.target.tagName !== "INPUT" && e.target.tagName !== "TEXTAREA") {
+          e.preventDefault();
+          if (state.isPlaying) {
+            stopPlayback();
+          } else {
+            dom.btnPlayClip.click();
+          }
+        }
+      });
+
+      function animatePlayhead(getMaxLimit) {
+        function tick() {
+          if (!state.isPlaying) return;
+          const elapsed = (performance.now() - state.playbackStartTime) / 1000;
+          const current = state.playbackStartOffset + elapsed;
+          const maxLimit = getMaxLimit();
+
+          if (current <= maxLimit) {
+            state.playheadPos = current;
+            updateTimeDisplays();
+            updatePlayheadAndSelectionDOM();
+            state.animFrameId = requestAnimationFrame(tick);
+          }
+        }
+        state.animFrameId = requestAnimationFrame(tick);
+      }
+
+      // -----------------------------------------------------------------------
+      // Düzenleme Eylemleri (Bölme / Ayırma / Silme)
+      // -----------------------------------------------------------------------
+
+      // 1. İmleçten Böl / Ayır
+      dom.btnSplitPlayhead.onclick = async () => {
+        const clip = state.clips[state.activeClipIndex];
+        if (!clip) return;
+
+        const splitAt = state.playheadPos;
+        if (splitAt <= 0.05 || splitAt >= clip.duration - 0.05) {
+          showToast("Lütfen klibin başından ve sonundan farklı bir imleç noktası seçin.", "warning");
+          return;
+        }
+
+        stopPlayback();
+        hideBanner();
+
+        try {
+          dom.btnSplitPlayhead.disabled = true;
+          dom.btnSplitPlayhead.innerHTML = "<span>Bölünüyor...</span>";
+
+          // 1. Bölüm
+          const res1 = await callAction("split_audio_clip", {
+            file_path: clip.preview_path || clip.path,
+            start_sec: 0.0,
+            end_sec: splitAt,
+            new_name: `${clip.name} (Bölüm 1)`
+          });
+
+          // 2. Bölüm
+          const res2 = await callAction("split_audio_clip", {
+            file_path: clip.preview_path || clip.path,
+            start_sec: splitAt,
+            end_sec: clip.duration,
+            new_name: `${clip.name} (Bölüm 2)`
+          });
+
+          if (res1 && res1.success && res2 && res2.success) {
+            const clip1 = res1.clip;
+            const clip2 = res2.clip;
+
+            clip1.audioBuffer = await decodeClipDataUrl(clip1.data_url);
+            clip2.audioBuffer = await decodeClipDataUrl(clip2.data_url);
+
+            // Mevcut klibin yerine 2 yeni klibi koy
+            state.clips.splice(state.activeClipIndex, 1, clip1, clip2);
+            recalculateTimeline();
+            selectClip(state.activeClipIndex + 1);
+            showToast("Parça başarıyla ikiye ayrıldı!", "success");
+          } else {
+            showToast("Ayırma işlemi başarısız: " + ((res1 && res1.error) || (res2 && res2.error)), "error");
+          }
+        } catch (err) {
+          showToast("Hata: " + err, "error");
+        } finally {
+          dom.btnSplitPlayhead.disabled = false;
+          dom.btnSplitPlayhead.innerHTML = `
+            <svg class="ae-svg-icon" viewBox="0 0 24 24"><path d="M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z"/></svg>
+            <span>İmleçten Böl / Ayır</span>
+          `;
+        }
+      };
+
+      // 2. Seçili Kısmı Ayrı Parça Yap (Üçüncü Parça Olarak Ekle)
+      dom.btnSplitSelection.onclick = async () => {
+        const clip = state.clips[state.activeClipIndex];
+        if (!clip) return;
+
+        const sStart = state.selectionStart;
+        const sEnd = state.selectionEnd;
+        if (sEnd <= sStart + 0.05) {
+          showToast("Lütfen ayırmak için geçerli bir dakika-saniye-salise aralığı seçin.", "warning");
+          return;
+        }
+
+        stopPlayback();
+        hideBanner();
+
+        try {
+          dom.btnSplitSelection.disabled = true;
+          dom.btnSplitSelection.innerHTML = "<span>Ayrılıyor...</span>";
+
+          const newName = `${clip.name}_Secilen_${Math.round(sStart)}s`;
+          const res = await callAction("split_audio_clip", {
+            file_path: clip.preview_path || clip.path,
+            start_sec: sStart,
+            end_sec: sEnd,
+            new_name: newName
+          });
+
+          if (res && res.success && res.clip) {
+            const newClip = res.clip;
+            newClip.audioBuffer = await decodeClipDataUrl(newClip.data_url);
+
+            // Yeni parçayı bu klibin hemen ardına ekle
+            state.clips.splice(state.activeClipIndex + 1, 0, newClip);
+            recalculateTimeline();
+            selectClip(state.activeClipIndex + 1);
+            showToast(`Seçilen kısım ayrıldı ve ${state.activeClipIndex + 1}. parça olarak akışa eklendi!`, "success");
+          } else {
+            showToast("Ayırma hatası: " + (res && res.error), "error");
+          }
+        } catch (err) {
+          showToast("Hata: " + err, "error");
+        } finally {
+          dom.btnSplitSelection.disabled = false;
+          dom.btnSplitSelection.innerHTML = `
+            <svg class="ae-svg-icon" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+            <span>Seçili Kısmı Ayrı Parça Yap</span>
+          `;
+        }
+      };
+
+      // 3. Seçili Kısmı Sil (Aralığı Çıkarıp Kalanları Bağla)
+      dom.btnDeleteRange.onclick = async () => {
+        const clip = state.clips[state.activeClipIndex];
+        if (!clip) return;
+
+        const sStart = state.selectionStart;
+        const sEnd = state.selectionEnd;
+        if (sEnd <= sStart + 0.05) {
+          showToast("Lütfen silinecek bir aralık seçin.", "warning");
+          return;
+        }
+
+        stopPlayback();
+        hideBanner();
+
+        try {
+          dom.btnDeleteRange.disabled = true;
+          dom.btnDeleteRange.innerHTML = "<span>Siliniyor...</span>";
+
+          const res = await callAction("cut_and_remove_range", {
+            file_path: clip.preview_path || clip.path,
+            cut_start_sec: sStart,
+            cut_end_sec: sEnd,
+            new_name: `${clip.name}_Duzenlenmis`
+          });
+
+          if (res && res.success && res.clip) {
+            const updatedClip = res.clip;
+            updatedClip.audioBuffer = await decodeClipDataUrl(updatedClip.data_url);
+
+            state.clips[state.activeClipIndex] = updatedClip;
+            recalculateTimeline();
+            selectClip(state.activeClipIndex);
+            showToast("Seçilen kısım başarıyla silindi ve kalan kısımlar birleştirildi.", "success");
+          } else {
+            showToast("Silme hatası: " + (res && res.error), "error");
+          }
+        } catch (err) {
+          showToast("Hata: " + err, "error");
+        } finally {
+          dom.btnDeleteRange.disabled = false;
+          dom.btnDeleteRange.innerHTML = `
+            <svg class="ae-svg-icon" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+            <span>Seçili Kısmı Sil</span>
+          `;
+        }
+      };
+
+      // -----------------------------------------------------------------------
+      // Dışa Aktarma / İndirme (Export)
+      // -----------------------------------------------------------------------
+      dom.btnExportClip.onclick = async () => {
+        const clip = state.clips[state.activeClipIndex];
+        if (!clip) return;
+
+        const fmt = dom.exportFormat.value || "mp3";
+        const defaultName = `${clip.name.replace(/\.[^/.]+$/, "")}_cikti.${fmt}`;
+
+        try {
+          // Kaydetme diyalogu aç
+          const saveRes = await callAction("save_file_dialog", { default_filename: defaultName, ext: fmt });
+          let targetPath = null;
+          if (saveRes && saveRes.success && saveRes.target_path) {
+            targetPath = saveRes.target_path;
+          } else if (saveRes && saveRes.cancelled) {
+            return; // Kullanıcı vazgeçti
+          }
+
+          showToast("Parça dışa aktarılıyor...", "info");
+          const expRes = await callAction("export_timeline", {
+            clips_data: [clip],
+            export_format: fmt,
+            target_path: targetPath
+          });
+
+          if (expRes && expRes.success) {
+            showToast(`"${expRes.file_name}" başarıyla kaydedildi!`, "success");
+            showBanner(`Dosya kaydedildi: ${expRes.output_path}`, "success", expRes.output_path);
+          } else {
+            showToast("Dışa aktarma hatası: " + (expRes && expRes.error), "error");
+          }
+        } catch (err) {
+          showToast("Hata: " + err, "error");
+        }
+      };
+
+      dom.btnExportAll.onclick = async () => {
+        if (state.clips.length === 0) {
+          showToast("Akışta ses parçası bulunmuyor.", "warning");
+          return;
+        }
+
+        const fmt = dom.exportFormat.value || "mp3";
+        const defaultName = `Birlesik_Akis_${Date.now()}.${fmt}`;
+
+        try {
+          const saveRes = await callAction("save_file_dialog", { default_filename: defaultName, ext: fmt });
+          let targetPath = null;
+          if (saveRes && saveRes.success && saveRes.target_path) {
+            targetPath = saveRes.target_path;
+          } else if (saveRes && saveRes.cancelled) {
+            return;
+          }
+
+          showToast("Tüm akış birleştirilip dışa aktarılıyor...", "info");
+          const expRes = await callAction("export_timeline", {
+            clips_data: state.clips,
+            export_format: fmt,
+            target_path: targetPath
+          });
+
+          if (expRes && expRes.success) {
+            showToast(`Tüm akış başarıyla birleştirildi ve kaydedildi!`, "success");
+            showBanner(`Birleştirilen dosya: ${expRes.output_path}`, "success", expRes.output_path);
+          } else {
+            showToast("Birleştirme hatası: " + (expRes && expRes.error), "error");
+          }
+        } catch (err) {
+          showToast("Hata: " + err, "error");
+        }
+      };
+
+      // -----------------------------------------------------------------------
+      // Dosya Yükleme & Ekleme Eylemleri
+      // -----------------------------------------------------------------------
+      async function appendClips(newClips) {
+        if (!newClips || newClips.length === 0) return;
+
+        showToast(`${newClips.length} ses dosyası yükleniyor ve dalga formu oluşturuluyor...`, "info");
+
+        for (const c of newClips) {
+          try {
+            c.audioBuffer = await decodeClipDataUrl(c.data_url);
+            state.clips.push(c);
+          } catch (e) {
+            console.error("Klip çözülürken hata:", c.name, e);
+          }
+        }
+
+        recalculateTimeline();
+        if (state.clips.length > 0) {
+          selectClip(state.clips.length - newClips.length); // Yeni eklenen ilk klibi seç
+        }
+        showToast("Ses dosyaları başarıyla akışa eklendi!", "success");
+      }
+
+      dom.btnAddFiles.onclick = async () => {
+        try {
+          const res = await callAction("select_audio_files");
+          if (res && res.success && res.clips) {
+            await appendClips(res.clips);
+          } else if (!res || !res.cancelled) {
+            // Masaüstü diyalogu açılamadıysa standart file input'a yönlendir
+            dom.fileInputHidden.click();
+          }
+        } catch (e) {
+          dom.fileInputHidden.click();
+        }
+      };
+
+      dom.fileInputHidden.onchange = async (e) => {
+        const files = Array.from(e.target.files);
+        if (files.length === 0) return;
+
+        showToast(`${files.length} ses dosyası işleniyor...`, "info");
+        const ctx = getAudioContext();
+
+        for (const f of files) {
+          try {
+            const arrBuf = await f.arrayBuffer();
+            const audioBuf = await ctx.decodeAudioData(arrBuf);
+
+            // Base64 oluştur
+            const reader = new FileReader();
+            const dataUrl = await new Promise((res) => {
+              reader.onload = () => res(reader.result);
+              reader.readAsDataURL(f);
+            });
+
+            const clip = {
+              id: `clip_${Date.now()}_${Math.random()}`,
+              name: f.name,
+              path: "",
+              preview_path: "",
+              duration: round(audioBuf.duration, 3),
+              audioBuffer: audioBuf,
+              data_url: dataUrl
+            };
+            state.clips.push(clip);
+          } catch (err) {
+            console.error("Dosya okuma hatası:", f.name, err);
+          }
+        }
+        e.target.value = "";
+        recalculateTimeline();
+      };
+
+      function round(num, dec) {
+        return Math.round(num * Math.pow(10, dec)) / Math.pow(10, dec);
+      }
+
+      dom.btnPaste.onclick = async () => {
+        try {
+          const res = await callAction("paste_clipboard");
+          if (res && res.success && res.clips) {
+            await appendClips(res.clips);
+          } else {
+            showToast((res && res.error) || "Panoda kopyalanmış geçerli ses dosyası bulunamadı.", "warning");
+          }
+        } catch (e) {
+          showToast("Pano okunamadı: " + e, "error");
+        }
+      };
+
+      dom.btnClearAll.onclick = () => {
+        stopPlayback();
+        state.clips = [];
+        state.activeClipIndex = -1;
+        recalculateTimeline();
+        showToast("Tüm ses akışı temizlendi.", "info");
+      };
+
+      // Sürükle Bırak (Drag & Drop)
+      dom.emptyBox.onclick = () => dom.btnAddFiles.click();
+
+      [dom.emptyBox, dom.trackItems].forEach((el) => {
+        el.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          el.classList.add("dragover");
+        });
+        el.addEventListener("dragleave", () => {
+          el.classList.remove("dragover");
+        });
+        el.addEventListener("drop", async (e) => {
+          e.preventDefault();
+          el.classList.remove("dragover");
+          if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            dom.fileInputHidden.files = e.dataTransfer.files;
+            dom.fileInputHidden.dispatchEvent(new Event("change"));
+          }
+        });
+      });
+
+      function escapeHtml(text) {
+        const div = document.createElement("div");
+        div.innerText = text || "";
+        return div.innerHTML;
+      }
+
+      // Başlangıç yüklemesi
+      recalculateTimeline();
+    })();
+  </script>
+</div>

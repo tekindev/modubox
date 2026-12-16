@@ -1,0 +1,1248 @@
+<div class="module-view doc-converter" data-module="belge_donusturucu">
+  <style>
+    /* Belge Dönüştürücü Modülü Stilleri */
+    .doc-converter {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow-y: auto;
+      padding: 24px;
+      gap: 20px;
+      color: var(--text-normal);
+      font-family: var(--font-main);
+      box-sizing: border-box;
+    }
+
+    .dc-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .dc-title-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .dc-icon-badge {
+      font-size: 30px;
+      background: rgba(88, 101, 242, 0.15);
+      border: 1px solid rgba(88, 101, 242, 0.3);
+      width: 52px;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-lg);
+    }
+
+    .dc-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-header);
+      margin: 0 0 4px 0;
+      letter-spacing: -0.01em;
+    }
+
+    .dc-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .dc-status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: var(--radius-full);
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(59, 165, 93, 0.15);
+      color: #3ba55d;
+      border: 1px solid rgba(59, 165, 93, 0.3);
+    }
+
+    .dc-status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    /* Kart Yapıları */
+    .dc-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .dc-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-header);
+    }
+
+    /* Yükleme / Sürükle Bırak Alanı */
+    .dc-dropzone {
+      border: 2px dashed rgba(255, 255, 255, 0.16);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      background: var(--bg-input);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      text-align: center;
+      transition: border-color 0.2s, background-color 0.2s;
+      cursor: pointer;
+    }
+
+    .dc-dropzone.dragover {
+      border-color: var(--brand);
+      background: rgba(88, 101, 242, 0.1);
+    }
+
+    .dc-dropzone-icon {
+      font-size: 38px;
+    }
+
+    .dc-dropzone-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-header);
+    }
+
+    .dc-dropzone-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .dc-btn-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    /* Seçili Dosyalar Listesi */
+    .dc-file-list-container {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 280px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .dc-file-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 8px 12px;
+      transition: background 0.15s;
+    }
+
+    .dc-file-item:hover {
+      background: var(--bg-hover);
+    }
+
+    .dc-file-type-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      background: rgba(88, 101, 242, 0.12);
+      border: 1px solid rgba(88, 101, 242, 0.25);
+      flex-shrink: 0;
+    }
+
+    .dc-file-thumb {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-sm);
+      object-fit: cover;
+      background: #111;
+      border: 1px solid var(--border-subtle);
+      flex-shrink: 0;
+    }
+
+    .dc-file-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .dc-file-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-header);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dc-file-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      gap: 10px;
+      margin-top: 2px;
+    }
+
+    .dc-file-badge {
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    .dc-file-badge.doc {
+      background: rgba(88, 101, 242, 0.2);
+      color: var(--brand);
+    }
+
+    .dc-file-badge.img {
+      background: rgba(59, 165, 93, 0.2);
+      color: #3ba55d;
+    }
+
+    .dc-order-btns {
+      display: flex;
+      gap: 4px;
+    }
+
+    .dc-order-btn {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      border-radius: var(--radius-sm);
+      padding: 2px 6px;
+      cursor: pointer;
+      font-size: 10px;
+      transition: all 0.15s;
+    }
+
+    .dc-order-btn:hover:not(:disabled) {
+      background: var(--bg-hover);
+      color: var(--text-header);
+    }
+
+    .dc-order-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    .dc-file-status {
+      font-size: 12px;
+      font-weight: 600;
+      margin-right: 6px;
+    }
+
+    .dc-file-status.completed {
+      color: #3ba55d;
+    }
+
+    .dc-file-status.error {
+      color: #ed4245;
+    }
+
+    .dc-file-status.converting {
+      color: var(--brand);
+    }
+
+    /* Format Seçici Açılır Menü (Dropdown) */
+    .dc-format-select {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-header);
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .dc-format-select:focus {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 2px rgba(88, 101, 242, 0.25);
+    }
+
+    .dc-format-select option {
+      font-weight: 500;
+      color: var(--text-normal);
+      background: var(--bg-primary);
+      padding: 6px 10px;
+    }
+
+    /* Format Seçici Kartları */
+    .dc-format-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 10px;
+    }
+
+    .dc-format-card {
+      background: var(--bg-tertiary);
+      border: 2px solid transparent;
+      border-radius: var(--radius-md);
+      padding: 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: all 0.2s;
+    }
+
+    .dc-format-card:hover {
+      background: var(--bg-hover);
+      border-color: rgba(88, 101, 242, 0.4);
+    }
+
+    .dc-format-card.active {
+      border-color: var(--brand);
+      background: rgba(88, 101, 242, 0.12);
+    }
+
+    .dc-format-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-header);
+    }
+
+    .dc-format-badge {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--brand);
+    }
+
+    .dc-format-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
+
+    /* Tek Belgede Birleştirme Vurgu Paneli */
+    .dc-merge-panel {
+      background: rgba(88, 101, 242, 0.1);
+      border: 1px solid rgba(88, 101, 242, 0.35);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .dc-merge-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .dc-checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .dc-checkbox-row input[type="checkbox"] {
+      accent-color: var(--brand);
+      width: 17px;
+      height: 17px;
+      cursor: pointer;
+    }
+
+    .dc-input {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      color: var(--text-normal);
+      padding: 8px 10px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .dc-input:focus {
+      border-color: var(--brand);
+    }
+
+    .dc-input-group {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* İlerleme ve Sonuç Panelleri */
+    .dc-progress-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .dc-progress-bar-bg {
+      width: 100%;
+      height: 10px;
+      background: var(--bg-tertiary);
+      border-radius: var(--radius-full);
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .dc-progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--brand), #3ba55d);
+      border-radius: var(--radius-full);
+      transition: width 0.25s ease;
+    }
+
+    .dc-progress-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .dc-banner {
+      padding: 14px 18px;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .dc-banner.success {
+      background: rgba(59, 165, 93, 0.15);
+      border: 1px solid rgba(59, 165, 93, 0.3);
+      color: #3ba55d;
+    }
+
+    .dc-banner.error {
+      background: rgba(237, 66, 69, 0.15);
+      border: 1px solid rgba(237, 66, 69, 0.3);
+      color: #ed4245;
+    }
+
+    .dc-log-box {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      max-height: 120px;
+      overflow-y: auto;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* Genel Butonlar */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      outline: none;
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+
+    .btn-primary {
+      background: var(--brand);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--brand-hover);
+    }
+
+    .btn-secondary {
+      background: var(--bg-secondary);
+      color: var(--text-normal);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--bg-hover);
+      color: var(--text-header);
+    }
+
+    .btn-danger {
+      background: rgba(237, 66, 69, 0.2);
+      color: #ed4245;
+      border: 1px solid rgba(237, 66, 69, 0.4);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #ed4245;
+      color: #fff;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 11px;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  </style>
+
+  <!-- Üst Başlık ve Durum Çubuğu -->
+  <header class="dc-header" role="banner">
+    <div class="dc-title-group">
+      <div class="dc-icon-badge" aria-hidden="true"></div>
+      <div>
+        <h1 class="dc-title">Belge Dönüştürme</h1>
+        <p class="dc-subtitle">Belgeleri (DOCX, PDF, EPUB, TXT, HTML vb.) ve resimleri dönüştürme, tek belgede birleştirme</p>
+      </div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <div class="dc-status-badge" id="dcEngineBadge">
+        <div class="dc-status-dot"></div>
+        <span>Pandoc + PyQt6 Hazır</span>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" id="dcBtnClearAll" title="Tüm listeyi temizle">
+        Temizle
+      </button>
+    </div>
+  </header>
+
+  <!-- 1. Yükleme ve Dosya Seçim Kartı -->
+  <section class="dc-card">
+    <div class="dc-card-header">
+      <span>1. Belge ve Resimleri Seç</span>
+      <span style="font-size: 12px; color: var(--text-muted);" id="dcSelectedSummaryText">0 dosya seçildi</span>
+    </div>
+
+    <!-- Sürükle Bırak Alanı -->
+    <div class="dc-dropzone" id="dcDropzone">
+      <div class="dc-dropzone-icon"></div>
+      <div class="dc-dropzone-title">Belgeleri ve görselleri buraya sürükleyip bırakın veya panodan yapıştırın</div>
+      <div class="dc-dropzone-sub">Belgeler: DOCX, PDF, TXT, MD, HTML, EPUB, ODT, RTF | Resimler: PNG, JPG, WEBP, BMP, GIF | Kısayol: <kbd>Ctrl+V</kbd></div>
+      <div class="dc-btn-row">
+        <button type="button" class="btn btn-primary btn-sm" id="dcBtnSelectFiles">
+          Belge / Resim Seç...
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" id="dcBtnSelectFolder" title="Klasördeki tüm belgeleri ve resimleri tek belge yapmak için seçin">
+          Klasör Seç (Otomatik Tek Belge)
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" id="dcBtnPasteClipboard" title="Panodaki dosya veya görseli yapıştır (Ctrl+V)">
+          Panodan Yapıştır (Ctrl+V)
+        </button>
+      </div>
+    </div>
+
+    <!-- Seçili Dosyalar Listesi -->
+    <div class="dc-file-list-container" id="dcFileListContainer" style="display: none;">
+      <!-- JS dinamik dolduracak -->
+    </div>
+  </section>
+
+  <!-- 2. Hedef Format Seçimi -->
+  <section class="dc-card">
+    <div class="dc-card-header">
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <span>2. Hedef Belge Formatı</span>
+      </div>
+      <span style="font-size: 12px; color: var(--brand); font-weight: 600;" id="dcActiveFormatLabel">PDF Seçili</span>
+    </div>
+
+    <!-- Açılır Menü (Dropdown) Format Seçici -->
+    <div class="dc-field" style="margin-top: 4px;">
+      <label for="dcFormatSelect" style="display: block; margin-bottom: 6px;">
+        <span style="font-weight: 600; color: var(--text-header); font-size: 13px;">Dönüştürülecek Formatı Seçin:</span>
+      </label>
+      <select id="dcFormatSelect" class="dc-format-select" aria-label="Dönüştürülecek belge formatını seçin">
+        <!-- JS ile dinamik olarak doldurulacaktır -->
+      </select>
+    </div>
+  </section>
+
+  <!-- 3. Birleştirme (Merge) ve Çıktı Ayarları -->
+  <section class="dc-card">
+    <div class="dc-card-header">
+      <span>3. Birleştirme ve Çıktı Yapılandırması</span>
+    </div>
+
+    <!-- Tek Belgede Birleştirme Paneli -->
+    <div class="dc-merge-panel" id="dcMergePanel">
+      <div class="dc-merge-header">
+        <label class="dc-checkbox-row" style="font-weight: 700; color: var(--text-header); font-size: 14px;">
+          <input type="checkbox" id="dcMergeCheckbox">
+          <span>Tüm belgeleri ve resimleri TEK BİR BELGEDE birleştir</span>
+        </label>
+        <span style="font-size: 11px; color: var(--brand); font-weight: 600;">(Klasör seçildiğinde otomatik aktiftir)</span>
+      </div>
+
+      <div id="dcMergeSubOptions" style="display: none; flex-direction: column; gap: 10px; border-top: 1px solid rgba(88, 101, 242, 0.25); padding-top: 10px;">
+        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+          <span style="font-size: 12px; font-weight: 600; color: var(--text-header);">Birleştirilmiş Belge Adı:</span>
+          <input type="text" class="dc-input" id="dcMergedFileName" value="birlestirilmis_belge" style="flex: 1; min-width: 200px;">
+          <span style="font-size: 12px; color: var(--text-muted);" id="dcMergedFileExt">.pdf</span>
+        </div>
+
+        <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+          <label class="dc-checkbox-row">
+            <input type="checkbox" id="dcAddPageBreakCheckbox" checked>
+            <span>Dosyalar arasına sayfa sonu (Page Break) ekle</span>
+          </label>
+          <label class="dc-checkbox-row">
+            <input type="checkbox" id="dcAddTitlesCheckbox" checked>
+            <span>Bölüm başlığı olarak dosya adını ekle</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Çıktı Klasörü ve İsimlendirme -->
+    <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 4px;">
+      <div style="font-size: 12px; font-weight: 600; color: var(--text-header);">Çıktı Klasörü:</div>
+      <div class="dc-input-group">
+        <input type="text" class="dc-input" id="dcOutputDirInput" placeholder="Çıktı klasörü..." style="flex: 1;">
+        <button type="button" class="btn btn-secondary" id="dcBtnBrowseOutputDir">
+          Klasör Seç...
+        </button>
+      </div>
+
+      <div id="dcIndividualNamingRow" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+        <div style="display: flex; align-items: center; gap: 6px;">
+          <span style="font-size: 12px; color: var(--text-muted);">Ön Ad (Prefix):</span>
+          <input type="text" class="dc-input" id="dcPrefixInput" value="belge_" placeholder="örn: belge_" style="width: 90px; padding: 4px 8px;">
+        </div>
+        <div style="display: flex; align-items: center; gap: 6px;">
+          <span style="font-size: 12px; color: var(--text-muted);">Son Ad (Suffix):</span>
+          <input type="text" class="dc-input" id="dcSuffixInput" value="_donusturuldu" placeholder="örn: _donusturuldu" style="width: 125px; padding: 4px 8px;">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Başlatma, İlerleme ve Sonuç Paneli -->
+  <section class="dc-card">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+      <div>
+        <button type="button" class="btn btn-primary" id="dcBtnStart" style="font-size: 14px; padding: 10px 24px;">
+          Dönüştürmeyi Başlat
+        </button>
+        <button type="button" class="btn btn-danger" id="dcBtnCancel" style="display: none; margin-left: 8px;">
+          İptal Et
+        </button>
+      </div>
+
+      <button type="button" class="btn btn-secondary btn-sm" id="dcBtnOpenOutputFolder" style="display: none;">
+        Çıktı Klasörünü Aç
+      </button>
+    </div>
+
+    <!-- İlerleme Çubuğu -->
+    <div class="dc-progress-wrap" id="dcProgressPanel" style="display: none;">
+      <div class="dc-progress-bar-bg">
+        <div class="dc-progress-bar-fill" id="dcProgressBarFill"></div>
+      </div>
+      <div class="dc-progress-labels">
+        <span id="dcProgressFileLabel">İşleniyor...</span>
+        <span id="dcProgressPercentLabel">0%</span>
+      </div>
+    </div>
+
+    <!-- Sonuç Bildirim Kutusu -->
+    <div class="dc-banner" id="dcResultBanner" style="display: none;">
+      <span id="dcResultText">İşlem tamamlandı!</span>
+    </div>
+
+    <!-- Canlı Log Kutusu -->
+    <div class="dc-log-box" id="dcLogBox" style="display: none;"></div>
+  </section>
+
+  <!-- JavaScript Kodları -->
+  <script>
+    (function () {
+      const MODULE_ID = "belge_donusturucu";
+
+      let selectedFiles = [];
+      let targetFormats = [
+        { id: "pdf", label: "PDF", ext: "pdf" },
+        { id: "docx", label: "DOCX", ext: "docx" },
+        { id: "html", label: "HTML5", ext: "html" },
+        { id: "txt", label: "TXT", ext: "txt" },
+        { id: "epub", label: "EPUB", ext: "epub" },
+        { id: "md", label: "MD", ext: "md" },
+        { id: "odt", label: "ODT", ext: "odt" },
+        { id: "rtf", label: "RTF", ext: "rtf" }
+      ];
+      let activeFormat = "pdf";
+      let isConverting = false;
+      let pollInterval = null;
+
+      // DOM Elemanları
+      const dropzone = document.getElementById("dcDropzone");
+      const fileListContainer = document.getElementById("dcFileListContainer");
+      const selectedSummaryText = document.getElementById("dcSelectedSummaryText");
+
+      const btnSelectFiles = document.getElementById("dcBtnSelectFiles");
+      const btnSelectFolder = document.getElementById("dcBtnSelectFolder");
+      const btnPasteClipboard = document.getElementById("dcBtnPasteClipboard");
+      const btnClearAll = document.getElementById("dcBtnClearAll");
+
+      const formatSelect = document.getElementById("dcFormatSelect");
+      const activeFormatLabel = document.getElementById("dcActiveFormatLabel");
+
+      const mergeCheckbox = document.getElementById("dcMergeCheckbox");
+      const mergeSubOptions = document.getElementById("dcMergeSubOptions");
+      const mergedFileName = document.getElementById("dcMergedFileName");
+      const mergedFileExt = document.getElementById("dcMergedFileExt");
+      const addPageBreakCheckbox = document.getElementById("dcAddPageBreakCheckbox");
+      const addTitlesCheckbox = document.getElementById("dcAddTitlesCheckbox");
+      const individualNamingRow = document.getElementById("dcIndividualNamingRow");
+
+      const outputDirInput = document.getElementById("dcOutputDirInput");
+      const btnBrowseOutputDir = document.getElementById("dcBtnBrowseOutputDir");
+      const prefixInput = document.getElementById("dcPrefixInput");
+      const suffixInput = document.getElementById("dcSuffixInput");
+
+      const btnStart = document.getElementById("dcBtnStart");
+      const btnCancel = document.getElementById("dcBtnCancel");
+      const btnOpenOutputFolder = document.getElementById("dcBtnOpenOutputFolder");
+
+      const progressPanel = document.getElementById("dcProgressPanel");
+      const progressBarFill = document.getElementById("dcProgressBarFill");
+      const progressFileLabel = document.getElementById("dcProgressFileLabel");
+      const progressPercentLabel = document.getElementById("dcProgressPercentLabel");
+
+      const resultBanner = document.getElementById("dcResultBanner");
+      const resultText = document.getElementById("dcResultText");
+      const logBox = document.getElementById("dcLogBox");
+
+      // Python API Çağrı Sarmalayıcısı
+      async function callAction(action, params = {}) {
+        if (!window.pywebview || !window.pywebview.api) {
+          return { success: false, error: "Python köprüsü hazır değil." };
+        }
+        return await window.pywebview.api.call_module_action(MODULE_ID, action, params);
+      }
+
+      // Başlat
+      async function initModule() {
+        if (!prefixInput.value) prefixInput.value = "belge_";
+        if (!suffixInput.value) suffixInput.value = "_donusturuldu";
+        renderFormatOptions();
+        try {
+          const res = await callAction("get_initial_data");
+          if (res && res.success && res.data) {
+            if (res.data.target_formats && res.data.target_formats.length > 0) {
+              targetFormats = res.data.target_formats;
+            }
+            if (!outputDirInput.value || outputDirInput.value.trim() === "") {
+              outputDirInput.value = res.data.default_output_dir || "";
+            }
+            renderFormatOptions();
+          }
+        } catch (e) {
+          console.error("Belge dönüştürme başlatılırken hata:", e);
+        }
+      }
+
+      // Format Seçeneklerini Açılır Menüye Doldur
+      function renderFormatOptions() {
+        if (!formatSelect) return;
+        formatSelect.innerHTML = "";
+
+        targetFormats.forEach((fmt) => {
+          const opt = document.createElement("option");
+          opt.value = fmt.id;
+          opt.textContent = fmt.label;
+          if (fmt.id === activeFormat) {
+            opt.selected = true;
+          }
+          formatSelect.appendChild(opt);
+        });
+
+        syncFormatSelection();
+      }
+
+      function syncFormatSelection() {
+        if (!formatSelect || !formatSelect.selectedOptions || formatSelect.selectedOptions.length === 0) return;
+        const opt = formatSelect.selectedOptions[0];
+        activeFormat = opt.value;
+        const currentFmt = targetFormats.find(f => f.id === activeFormat);
+
+        if (activeFormatLabel) {
+          activeFormatLabel.textContent = currentFmt ? `${currentFmt.label} Seçili` : activeFormat.toUpperCase();
+        }
+
+        if (mergedFileExt) {
+          mergedFileExt.textContent = `.${activeFormat}`;
+        }
+
+        updateMergeUI();
+      }
+
+      if (formatSelect) {
+        formatSelect.addEventListener("change", syncFormatSelection);
+      }
+
+      function updateMergeUI() {
+        const isMerged = mergeCheckbox.checked;
+        mergeSubOptions.style.display = isMerged ? "flex" : "none";
+        individualNamingRow.style.display = isMerged ? "none" : "flex";
+        btnStart.textContent = isMerged ? "Tek Belgede Birleştir ve Dönüştür" : "Belgeleri Dönüştür";
+      }
+
+      mergeCheckbox.addEventListener("change", updateMergeUI);
+
+      // Dosya Listesini Çiz
+      function renderFileList() {
+        const docCount = selectedFiles.filter(f => f.type === "document").length;
+        const imgCount = selectedFiles.filter(f => f.type === "image").length;
+        selectedSummaryText.textContent = `${selectedFiles.length} dosya (${docCount} belge, ${imgCount} resim)`;
+
+        if (selectedFiles.length === 0) {
+          fileListContainer.style.display = "none";
+          fileListContainer.innerHTML = "";
+          btnStart.disabled = true;
+          return;
+        }
+
+        fileListContainer.style.display = "flex";
+        fileListContainer.innerHTML = "";
+        btnStart.disabled = isConverting;
+
+        selectedFiles.forEach((file, index) => {
+          const item = document.createElement("div");
+          item.className = "dc-file-item";
+
+          let iconOrThumb = "";
+          if (file.type === "image" && file.thumb) {
+            iconOrThumb = `<img src="${file.thumb}" class="dc-file-thumb" alt="thumb">`;
+          } else {
+            const iconChar = file.type === "image" ? "" : "";
+            iconOrThumb = `<div class="dc-file-type-icon">${iconChar}</div>`;
+          }
+
+          const badgeClass = file.type === "image" ? "img" : "doc";
+          const badgeText = file.ext;
+
+          let statusHtml = "";
+          if (file.status === "completed") {
+            statusHtml = `<span class="dc-file-status completed">✓ ${file.output_size_str || "Tamamlandı"}</span>`;
+          } else if (file.status === "error") {
+            statusHtml = `<span class="dc-file-status error">✗ Hata</span>`;
+          } else if (file.status === "converting") {
+            statusHtml = `<span class="dc-file-status converting">İşleniyor...</span>`;
+          }
+
+          item.innerHTML = `
+            ${iconOrThumb}
+            <div class="dc-file-info">
+              <div class="dc-file-name" title="${file.path}">${file.name}</div>
+              <div class="dc-file-meta">
+                <span class="dc-file-badge ${badgeClass}">${badgeText}</span>
+                <span>${file.dimensions || file.type === "image" ? file.dimensions : "Belge"}</span>
+                <span>${file.size_str}</span>
+              </div>
+            </div>
+            ${statusHtml}
+            <div class="dc-order-btns">
+              <button type="button" class="dc-order-btn btn-up" title="Yukarı taşı" ${index === 0 ? "disabled" : ""}>▲</button>
+              <button type="button" class="dc-order-btn btn-down" title="Aşağı taşı" ${index === selectedFiles.length - 1 ? "disabled" : ""}>▼</button>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" style="padding: 4px 8px; color: var(--text-muted);" title="Listeden çıkar">✕</button>
+          `;
+
+          // Yukarı / Aşağı Sıralama Butonları
+          item.querySelector(".btn-up").addEventListener("click", () => {
+            if (index > 0 && !isConverting) {
+              const temp = selectedFiles[index];
+              selectedFiles[index] = selectedFiles[index - 1];
+              selectedFiles[index - 1] = temp;
+              renderFileList();
+            }
+          });
+
+          item.querySelector(".btn-down").addEventListener("click", () => {
+            if (index < selectedFiles.length - 1 && !isConverting) {
+              const temp = selectedFiles[index];
+              selectedFiles[index] = selectedFiles[index + 1];
+              selectedFiles[index + 1] = temp;
+              renderFileList();
+            }
+          });
+
+          // Silme Butonu
+          item.querySelectorAll("button")[2].addEventListener("click", () => {
+            if (isConverting) return;
+            selectedFiles.splice(index, 1);
+            renderFileList();
+          });
+
+          fileListContainer.appendChild(item);
+        });
+      }
+
+      function addFilesToList(newFiles, fromFolder = false) {
+        const existingPaths = new Set(selectedFiles.map(f => f.path));
+        newFiles.forEach(f => {
+          if (!existingPaths.has(f.path)) {
+            selectedFiles.push(f);
+            existingPaths.add(f.path);
+          }
+        });
+
+        // Çıktı klasörü boşsa ilk eklenen dosyanın bulunduğu klasörü otomatik ata
+        if ((!outputDirInput.value || outputDirInput.value.trim() === "") && newFiles.length > 0 && newFiles[0].path) {
+          const p = newFiles[0].path;
+          const lastSlash = Math.max(p.lastIndexOf("/"), p.lastIndexOf("\\"));
+          if (lastSlash > 0) {
+            outputDirInput.value = p.substring(0, lastSlash);
+          }
+        }
+        if (!prefixInput.value) prefixInput.value = "belge_";
+        if (!suffixInput.value) suffixInput.value = "_donusturuldu";
+
+        // Klasörden seçildiğinde kullanıcı isteği gereği TEK BELGE modunu otomatik aç!
+        if (fromFolder && newFiles.length > 0) {
+          mergeCheckbox.checked = true;
+          const folderName = newFiles[0].rel_path.split(/[\/\\]/)[0] || "klasor_arsivi";
+          mergedFileName.value = folderName.replace(/[^a-zA-Z0-9_\-]/g, "_") + "_belgesi";
+          updateMergeUI();
+        }
+
+        renderFileList();
+      }
+
+      // Buton Dinleyicileri
+      btnSelectFiles.addEventListener("click", async () => {
+        const res = await callAction("select_multiple_files");
+        if (res && res.success && res.data && res.data.files) {
+          addFilesToList(res.data.files, false);
+        }
+      });
+
+      btnSelectFolder.addEventListener("click", async () => {
+        const res = await callAction("select_folder");
+        if (res && res.success && res.data && res.data.files) {
+          addFilesToList(res.data.files, true);
+        }
+      });
+
+      // Panodan Yapıştırma (Clipboard / Ctrl+V)
+      async function pasteFromClipboard() {
+        if (isConverting) return;
+        try {
+          const res = await callAction("paste_clipboard");
+          if (res && res.success && res.data && res.data.files && res.data.files.length > 0) {
+            addFilesToList(res.data.files, res.data.is_folder);
+            if (window.App && window.App.showToast) {
+              window.App.showToast(`${res.data.files.length} dosya panodan başarıyla eklendi.`, "success");
+            }
+          } else {
+            // Web API ile görsel panosu kontrolü
+            if (navigator.clipboard && navigator.clipboard.read) {
+              const items = await navigator.clipboard.read();
+              let handled = false;
+              for (const item of items) {
+                for (const type of item.types) {
+                  if (type.startsWith("image/")) {
+                    const blob = await item.getType(type);
+                    const reader = new FileReader();
+                    reader.onload = async () => {
+                      const imgRes = await callAction("import_pasted_image", { data_url: reader.result });
+                      if (imgRes && imgRes.success && imgRes.data && imgRes.data.files) {
+                        addFilesToList(imgRes.data.files, false);
+                        if (window.App && window.App.showToast) {
+                          window.App.showToast("Görsel panodan başarıyla eklendi.", "success");
+                        }
+                      }
+                    };
+                    reader.readAsDataURL(blob);
+                    handled = true;
+                    break;
+                  }
+                }
+                if (handled) break;
+              }
+              if (!handled && window.App && window.App.showToast) {
+                window.App.showToast(res?.error || "Panoda geçerli bir belge veya resim bulunamadı.", "info");
+              }
+            } else if (window.App && window.App.showToast) {
+              window.App.showToast(res?.error || "Panoda geçerli bir belge veya resim bulunamadı.", "info");
+            }
+          }
+        } catch (err) {
+          console.warn("Pano yapıştırma hatası:", err);
+          if (window.App && window.App.showToast) {
+            window.App.showToast("Panodan yapıştırma hatası: " + err, "error");
+          }
+        }
+      }
+
+      btnPasteClipboard.addEventListener("click", pasteFromClipboard);
+
+      // Global Paste (Ctrl+V) Dinleyicisi
+      document.addEventListener("paste", (e) => {
+        const view = document.querySelector('.module-view[data-module="belge_donusturucu"]');
+        if (!view || view.offsetParent === null) return;
+
+        const activeTag = document.activeElement ? document.activeElement.tagName.toLowerCase() : "";
+        const isEditable = activeTag === "input" || activeTag === "textarea";
+
+        const files = e.clipboardData && e.clipboardData.files;
+        if (files && files.length > 0) {
+          e.preventDefault();
+          pasteFromClipboard();
+          return;
+        }
+
+        const items = e.clipboardData && e.clipboardData.items;
+        if (items) {
+          for (let i = 0; i < items.length; i++) {
+            if (items[i].type.indexOf("image") !== -1) {
+              e.preventDefault();
+              const file = items[i].getAsFile();
+              if (file) {
+                const reader = new FileReader();
+                reader.onload = async (ev) => {
+                  const res = await callAction("import_pasted_image", { data_url: ev.target.result });
+                  if (res && res.success && res.data && res.data.files) {
+                    addFilesToList(res.data.files, false);
+                    if (window.App && window.App.showToast) {
+                      window.App.showToast("Panodan yapıştırılan görsel eklendi.", "success");
+                    }
+                  }
+                };
+                reader.readAsDataURL(file);
+                return;
+              }
+            }
+          }
+        }
+
+        if (!isEditable) {
+          e.preventDefault();
+          pasteFromClipboard();
+        }
+      });
+
+      // Modül içi özel yapıştırma olayı
+      window.addEventListener("module-paste", (ev) => {
+        if (ev.detail && ev.detail.moduleId === MODULE_ID) {
+          pasteFromClipboard();
+        }
+      });
+
+      btnBrowseOutputDir.addEventListener("click", async () => {
+        const res = await callAction("select_output_folder");
+        if (res && res.success && res.data && res.data.path) {
+          outputDirInput.value = res.data.path;
+        }
+      });
+
+      btnClearAll.addEventListener("click", () => {
+        if (isConverting) return;
+        selectedFiles = [];
+        renderFileList();
+        hideBanner();
+        progressPanel.style.display = "none";
+        logBox.style.display = "none";
+      });
+
+      // Sürükle ve Bırak
+      dropzone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dropzone.classList.add("dragover");
+      });
+
+      dropzone.addEventListener("dragleave", () => {
+        dropzone.classList.remove("dragover");
+      });
+
+      dropzone.addEventListener("drop", async (e) => {
+        e.preventDefault();
+        dropzone.classList.remove("dragover");
+
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          const paths = [];
+          for (let i = 0; i < e.dataTransfer.files.length; i++) {
+            const f = e.dataTransfer.files[i];
+            if (f.path) paths.push(f.path);
+          }
+          if (paths.length > 0) {
+            const res = await callAction("add_paths", { paths });
+            if (res && res.success && res.data && res.data.files) {
+              addFilesToList(res.data.files, res.data.is_folder);
+            }
+          }
+        }
+      });
+
+      // Dönüştürme Başlat
+      btnStart.addEventListener("click", async () => {
+        if (selectedFiles.length === 0 || isConverting) return;
+
+        const isMerged = mergeCheckbox.checked;
+
+        let outputDir = outputDirInput.value.trim();
+        if (!outputDir) {
+          if (selectedFiles.length > 0 && selectedFiles[0].path) {
+            const p = selectedFiles[0].path;
+            const lastSlash = Math.max(p.lastIndexOf("/"), p.lastIndexOf("\\"));
+            outputDir = lastSlash > 0 ? p.substring(0, lastSlash) : "";
+          }
+          if (outputDir) outputDirInput.value = outputDir;
+        }
+
+        const config = {
+          files: selectedFiles,
+          target_format: activeFormat,
+          output_dir: outputDir,
+          merge_single: isMerged,
+          merged_doc_name: mergedFileName.value.trim() || "birlestirilmis_belge",
+          add_page_break: addPageBreakCheckbox.checked,
+          add_section_titles: addTitlesCheckbox.checked,
+          filename_prefix: prefixInput.value,
+          filename_suffix: suffixInput.value,
+        };
+
+        hideBanner();
+        btnStart.style.display = "none";
+        btnCancel.style.display = "inline-flex";
+        btnOpenOutputFolder.style.display = "none";
+        progressPanel.style.display = "flex";
+        logBox.style.display = "block";
+        isConverting = true;
+
+        const res = await callAction("start_conversion", { config: config });
+        if (!res || !res.success) {
+          showBanner(res ? res.error : "İşlem başlatılamadı.", "error");
+          resetUIState();
+          return;
+        }
+
+        startPolling();
+      });
+
+      btnCancel.addEventListener("click", async () => {
+        await callAction("cancel_conversion");
+      });
+
+      btnOpenOutputFolder.addEventListener("click", async () => {
+        await callAction("open_output_folder");
+      });
+
+      function startPolling() {
+        if (pollInterval) clearInterval(pollInterval);
+        pollInterval = setInterval(async () => {
+          const res = await callAction("get_status");
+          if (res && res.success && res.data) {
+            updateProgressUI(res.data);
+          }
+        }, 300);
+      }
+
+      function updateProgressUI(status) {
+        const percent = status.overall_percent || 0;
+        progressBarFill.style.width = `${percent}%`;
+        progressPercentLabel.textContent = `${Math.round(percent)}%`;
+
+        if (status.current_file_name) {
+          progressFileLabel.textContent = `İşleniyor (${status.current_index}/${status.total_files}): ${status.current_file_name}`;
+        }
+
+        if (status.files_status) {
+          status.files_status.forEach((fs, i) => {
+            if (selectedFiles[i]) {
+              selectedFiles[i].status = fs.status;
+              selectedFiles[i].output_size_str = fs.output_size_str;
+            }
+          });
+          renderFileList();
+        }
+
+        if (status.logs && status.logs.length > 0) {
+          logBox.innerHTML = status.logs.join("<br>");
+          logBox.scrollTop = logBox.scrollHeight;
+        }
+
+        if (!status.is_running) {
+          clearInterval(pollInterval);
+          resetUIState();
+          btnOpenOutputFolder.style.display = "inline-flex";
+
+          if (status.status === "completed") {
+            if (status.is_merged) {
+              showBanner(`✓ ${status.completed_count} dosya ve resim başarıyla TEK BİR BELGEDE birleştirildi!`, "success");
+            } else {
+              showBanner(`✓ ${status.completed_count} dosya başarıyla dönüştürüldü!`, "success");
+            }
+            if (window.App && window.App.showToast) {
+              window.App.showToast("Belge işlemi başarıyla tamamlandı!", "success");
+            }
+          } else if (status.status === "cancelled") {
+            showBanner("İşlem kullanıcı tarafından durduruldu.", "error");
+          } else if (status.status === "error") {
+            showBanner(status.error_message || "Dönüştürme sırasında hatalar oluştu.", "error");
+          }
+        }
+      }
+
+      function resetUIState() {
+        isConverting = false;
+        btnStart.style.display = "inline-flex";
+        btnCancel.style.display = "none";
+        btnStart.disabled = selectedFiles.length === 0;
+      }
+
+      function showBanner(text, type) {
+        resultBanner.className = `dc-banner ${type}`;
+        resultText.textContent = text;
+        resultBanner.style.display = "flex";
+      }
+
+      function hideBanner() {
+        resultBanner.style.display = "none";
+      }
+
+      initModule();
+    })();
+  </script>
+</div>
