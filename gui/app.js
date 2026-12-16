@@ -607,6 +607,26 @@
       langSelect.addEventListener("change", (e) => saveLanguage(e.target.value));
     }
 
+    const chkStartup = document.getElementById("chk-windows-startup");
+    if (chkStartup) {
+      chkStartup.addEventListener("change", async (e) => {
+        if (!window.pywebview?.api?.set_startup_enabled) return;
+        const enabled = Boolean(e.target.checked);
+        try {
+          const res = await window.pywebview.api.set_startup_enabled(enabled);
+          if (res && res.success) {
+            showToast(enabled ? "Windows başlangıcına eklendi." : "Windows başlangıcından kaldırıldı.", "info");
+          } else {
+            e.target.checked = !enabled;
+            showToast(res?.error || "Başlangıç ayarı değiştirilemedi.", "error");
+          }
+        } catch (err) {
+          e.target.checked = !enabled;
+          showToast("Başlangıç ayarı hatası: " + err, "error");
+        }
+      });
+    }
+
     // Tema Kartları
     dom.cardThemeDark.addEventListener("click", () => saveTheme("dark"));
     dom.cardThemeDark.addEventListener("keydown", (e) => {
@@ -770,6 +790,12 @@
       const curVer = document.getElementById("update-current-version");
       if (badge) badge.textContent = verText;
       if (curVer) curVer.textContent = verText;
+
+      if (window.pywebview?.api?.get_startup_enabled) {
+        const st = await window.pywebview.api.get_startup_enabled();
+        const chk = document.getElementById("chk-windows-startup");
+        if (chk) chk.checked = Boolean(st?.enabled);
+      }
     } catch (e) {
       console.warn("Sürüm bilgisi alınamadı:", e);
     }

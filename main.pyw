@@ -488,6 +488,55 @@ class AppAPI:
         """Devam eden modül/araç indirme ilerlemesini döner."""
         return self.store_mgr.get_progress()
 
+    def get_startup_enabled(self) -> Dict[str, Any]:
+        """Windows başlangıcında otomatik başlatma durumunu kontrol eder."""
+        if os.name != "nt":
+            return {"enabled": False, "supported": False}
+        try:
+            import winreg
+            with winreg.OpenKey(
+                winreg.HKEY_CURRENT_USER,
+                r"Software\Microsoft\Windows\CurrentVersion\Run",
+                0,
+                winreg.KEY_READ,
+            ) as key:
+                val, _ = winreg.QueryValueEx(key, "ModuBox")
+                return {"enabled": bool(val), "supported": True}
+        except FileNotFoundError:
+            return {"enabled": False, "supported": True}
+        except Exception as e:
+            return {"enabled": False, "supported": True, "error": str(e)}
+
+    def set_startup_enabled(self, enabled: bool) -> Dict[str, Any]:
+        """Windows başlangıcında otomatik başlatmayı açar veya kapatır."""
+        if os.name != "nt":
+            return {"success": False, "error": "Yalnızca Windows'ta desteklenir."}
+        try:
+            import winreg
+            key_path = r"Software\Microsoft\Windows\CurrentVersion\Run"
+            with winreg.OpenKey(
+                winreg.HKEY_CURRENT_USER,
+                key_path,
+                0,
+                winreg.KEY_SET_VALUE,
+            ) as key:
+                if enabled:
+                    if getattr(sys, "frozen", False):
+                        cmd = f'"{os.path.abspath(sys.executable)}"'
+                    else:
+                        pyw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
+                        exe = pyw if os.path.isfile(pyw) else sys.executable
+                        cmd = f'"{exe}" "{os.path.abspath(__file__)}"'
+                    winreg.SetValueEx(key, "ModuBox", 0, winreg.REG_SZ, cmd)
+                else:
+                    try:
+                        winreg.DeleteValue(key, "ModuBox")
+                    except FileNotFoundError:
+                        pass
+            return {"success": True, "enabled": bool(enabled)}
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+
 
 class UpdateManager:
     """GitHub Releases tabanlı otomatik güncelleme yöneticisi."""

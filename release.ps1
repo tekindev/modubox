@@ -82,13 +82,31 @@ if ($LASTEXITCODE -ne 0 -or -not (Test-Path "dist\ModuBox.exe")) {
 if (Test-Path "build") { Remove-Item -Recurse -Force "build" }
 if (Test-Path "ModuBox.spec") { Remove-Item -Force "ModuBox.spec" }
 
-# 7. GitHub Release olustur ve ModuBox.exe yukle
+# 7. Inno Setup ile ModuBox_Setup.exe derle (varsa)
+$releaseFiles = @("dist\ModuBox.exe")
+$isccPaths = @(
+    "C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
+    "C:\Program Files\Inno Setup 6\ISCC.exe",
+    "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
+)
+$iscc = $isccPaths | Where-Object { Test-Path $_ } | Select-Object -First 1
+if ($iscc -and (Test-Path "installer.iss")) {
+    Write-Host "ModuBox_Setup.exe derleniyor..." -ForegroundColor Cyan
+    & $iscc "/DAppVersion=$Version" "installer.iss"
+    if ($LASTEXITCODE -eq 0 -and (Test-Path "dist\ModuBox_Setup.exe")) {
+        $releaseFiles += "dist\ModuBox_Setup.exe"
+    } else {
+        Write-Host "UYARI: ModuBox_Setup.exe derlenemedi, yalnizca ModuBox.exe yuklenecek." -ForegroundColor Yellow
+    }
+}
+
+# 8. GitHub Release olustur ve dosyalari yukle
 $tagName = "v$Version"
 Write-Host "GitHub Release ($tagName) yayinlaniyor..." -ForegroundColor Cyan
 if ($Notes) {
-    gh release create $tagName "dist\ModuBox.exe" --title "ModuBox $tagName" --notes $Notes
+    gh release create $tagName $releaseFiles --title "ModuBox $tagName" --notes $Notes
 } else {
-    gh release create $tagName "dist\ModuBox.exe" --title "ModuBox $tagName" --generate-notes
+    gh release create $tagName $releaseFiles --title "ModuBox $tagName" --generate-notes
 }
 
 if ($LASTEXITCODE -eq 0) {
