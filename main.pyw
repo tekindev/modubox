@@ -488,6 +488,14 @@ class AppAPI:
         """Devam eden modül/araç indirme ilerlemesini döner."""
         return self.store_mgr.get_progress()
 
+    def get_pending_installs(self) -> List[str]:
+        """Kurulum sihirbazından seçilmiş bekleyen modül listesini döner."""
+        return self.store_mgr.get_pending_installs()
+
+    def install_pending_modules(self) -> Dict[str, Any]:
+        """Kurulum sihirbazından seçilmiş modülleri ve araçlarını indirip kurar."""
+        return self.store_mgr.install_pending_modules()
+
     def get_startup_enabled(self) -> Dict[str, Any]:
         """Windows başlangıcında otomatik başlatma durumunu kontrol eder."""
         if os.name != "nt":
@@ -987,6 +995,53 @@ class ModuleStoreManager:
                 return {"success": True, "modules": modules, "uninstalled_id": module_id}
         except Exception as e:
             return {"success": False, "error": f"Kaldırma hatası: {str(e)}"}
+
+    def _pending_file(self) -> str:
+        return os.path.join(self.mgr.modules_dir, "veriler", "pending_install.json")
+
+    def get_pending_installs(self) -> List[str]:
+        pfile = self._pending_file()
+        if not os.path.isfile(pfile):
+            return []
+        try:
+            with open(pfile, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if isinstance(data, list):
+                return [str(x).strip() for x in data if str(x).strip()]
+        except Exception:
+            pass
+        return []
+
+    def install_pending_modules(self) -> Dict[str, Any]:
+        pending = self.get_pending_installs()
+        if not pending:
+            return {"success": True, "modules": self.mgr.get_sorted_modules(), "installed": []}
+        try:
+            with self._lock:
+                self._set_progress(active=True, stage="Seçili modüller hazırlanıyor...", percent=0, downloaded_mb=0.0, total_mb=0.0, speed_mbps=0.0)
+                zip_path = self._ensure_repo_zip(force_refresh=True)
+                needed_deps = set()
+                installed_ids = []
+                for mod_id in pending:
+                    self._set_progress(stage=f"'{mod_id}' kuruluyor...", percent=100)
+                    if self._extract_module_from_zip(zip_path, mod_id):
+                        installed_ids.append(mod_id)
+                        for dep in self.MODULE_BINARY_DEPS.get(mod_id, []):
+                            needed_deps.add(dep)
+
+                for dep in sorted(needed_deps):
+                    self._ensure_binary_dep(dep)
+
+                pfile = self._pending_file()
+                if os.path.isfile(pfile):
+                    os.remove(pfile)
+
+                modules = self.mgr.discover_and_load_modules()
+                return {"success": True, "modules": modules, "installed": installed_ids}
+        except Exception as e:
+            return {"success": False, "error": f"Kurulum hatası: {str(e)}"}
+        finally:
+            self._set_progress(active=False, stage="", percent=0, downloaded_mb=0.0, total_mb=0.0, speed_mbps=0.0)
 
 
 def main():

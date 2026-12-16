@@ -1185,6 +1185,33 @@
     }
   }
 
+  async function checkAndRunPendingInstalls() {
+    if (!window.pywebview?.api?.get_pending_installs) return;
+    try {
+      const pending = await window.pywebview.api.get_pending_installs();
+      if (!pending || pending.length === 0) return;
+
+      openModuleStore();
+      const statusLine = document.getElementById("store-status-line");
+      if (statusLine) {
+        statusLine.textContent = `Kurulumda seçilen ${pending.length} modül ve gerekli araçlar indiriliyor...`;
+      }
+      startStoreProgressPolling();
+      const res = await window.pywebview.api.install_pending_modules();
+      stopStoreProgressPolling(true);
+      if (res && res.success) {
+        applyUpdatedModulesList(res.modules);
+        showToast(`${(res.installed || []).length} modül kuruldu!`, "success", 5000);
+        await loadStoreCatalog(false);
+      } else {
+        showToast(res?.error || "Seçili modüller kurulamadı.", "error", 5000);
+      }
+    } catch (err) {
+      stopStoreProgressPolling(true);
+      console.warn("Pending install hatası:", err);
+    }
+  }
+
   async function uninstallStoreModule(moduleId, btn) {
     if (!window.pywebview?.api?.uninstall_store_module) return;
     btn.disabled = true;
@@ -1424,6 +1451,7 @@
 
           announce(`${AppState.modulesByTab.tools.length} adet araç başarıyla yüklendi.`);
           setTimeout(() => checkForUpdates(true), 2000);
+          setTimeout(() => checkAndRunPendingInstalls(), 400);
         } catch (err) {
           console.error("Modüller alınırken hata:", err);
           showToast("Modül listesi alınamadı: " + err, "error");
