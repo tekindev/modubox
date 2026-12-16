@@ -684,6 +684,154 @@
         showToast(`İçe aktarma hatası: ${err}`, "error");
       }
     });
+
+    // Güncellemeleri Denetle & Uygula
+    const btnCheckUpdates = document.getElementById("btn-check-updates");
+    const btnApplyUpdate = document.getElementById("btn-apply-update");
+    if (btnCheckUpdates) {
+      btnCheckUpdates.addEventListener("click", () => checkForUpdates(false));
+    }
+    if (btnApplyUpdate) {
+      btnApplyUpdate.addEventListener("click", () => applyUpdate());
+    }
+  }
+
+  let pendingUpdateDownloadUrl = null;
+
+  async function syncAppInfo() {
+    if (!window.pywebview?.api?.get_app_info) return;
+    try {
+      const info = await window.pywebview.api.get_app_info();
+      const verText = "v" + (info.version || "1.0.0");
+      const badge = document.getElementById("app-version-badge");
+      const curVer = document.getElementById("update-current-version");
+      if (badge) badge.textContent = verText;
+      if (curVer) curVer.textContent = verText;
+    } catch (e) {
+      console.warn("Sürüm bilgisi alınamadı:", e);
+    }
+  }
+
+  async function checkForUpdates(silent = false) {
+    if (!window.pywebview?.api?.check_for_updates) return;
+    const btnCheck = document.getElementById("btn-check-updates");
+    const statusDesc = document.getElementById("update-status-desc");
+    const notesBox = document.getElementById("update-notes-box");
+    const latestLabel = document.getElementById("update-latest-label");
+    const assetSizeEl = document.getElementById("update-asset-size");
+    const notesBody = document.getElementById("update-notes-body");
+    const btnApply = document.getElementById("btn-apply-update");
+    const linkRelease = document.getElementById("link-release-page");
+
+    if (btnCheck && !silent) {
+      btnCheck.disabled = true;
+      btnCheck.textContent = "Kontrol ediliyor...";
+    }
+    if (statusDesc && !silent) {
+      statusDesc.textContent = "GitHub üzerinden son sürüm kontrol ediliyor...";
+    }
+
+    try {
+      const res = await window.pywebview.api.check_for_updates();
+      if (!res || !res.success) {
+        if (!silent) {
+          const errMsg = res?.error || "Güncelleme kontrolü başarısız.";
+          if (statusDesc) statusDesc.textContent = errMsg;
+          showToast(errMsg, "error");
+        }
+        return;
+      }
+
+      if (res.no_release) {
+        if (!silent) {
+          if (statusDesc) statusDesc.textContent = res.message || "Henüz yayınlanmış bir sürüm yok.";
+          if (notesBox) notesBox.style.display = "none";
+          showToast("Henüz GitHub'da yayınlanmış bir sürüm bulunmuyor.", "info");
+        }
+        return;
+      }
+
+      if (res.update_available) {
+        pendingUpdateDownloadUrl = res.download_url || null;
+        if (statusDesc) {
+          statusDesc.textContent = `Yeni bir sürüm mevcut: v${res.latest_version}`;
+        }
+        if (notesBox) notesBox.style.display = "block";
+        if (latestLabel) latestLabel.textContent = `Sürüm v${res.latest_version}`;
+        if (assetSizeEl) {
+          const mb = res.asset_size ? (res.asset_size / (1024 * 1024)).toFixed(1) + " MB" : "";
+          assetSizeEl.textContent = res.asset_name ? `${res.asset_name}${mb ? " (" + mb + ")" : ""}` : "";
+        }
+        if (notesBody) {
+          notesBody.textContent = res.release_notes || "Bu sürüm için açıklama eklenmemiş.";
+        }
+        if (btnApply) {
+          btnApply.style.display = res.download_url ? "inline-flex" : "none";
+        }
+        if (linkRelease && res.html_url) {
+          linkRelease.href = res.html_url;
+          linkRelease.style.display = "inline-flex";
+        }
+        showToast(`Yeni güncelleme mevcut: v${res.latest_version}`, "info", 5000);
+      } else {
+        pendingUpdateDownloadUrl = null;
+        if (notesBox) notesBox.style.display = "none";
+        if (statusDesc) {
+          statusDesc.textContent = `Uygulamanız güncel (v${res.current_version}).`;
+        }
+        if (!silent) {
+          showToast("Uygulamanız zaten en güncel sürümde.", "success");
+        }
+      }
+    } catch (err) {
+      if (!silent) {
+        if (statusDesc) statusDesc.textContent = "Kontrol sırasında hata oluştu.";
+        showToast("Güncelleme kontrolü hatası: " + err, "error");
+      }
+    } finally {
+      if (btnCheck && !silent) {
+        btnCheck.disabled = false;
+        btnCheck.textContent = "Güncellemeleri Denetle";
+      }
+    }
+  }
+
+  async function applyUpdate() {
+    if (!pendingUpdateDownloadUrl || !window.pywebview?.api?.download_and_apply_update) {
+      showToast("İndirilebilir .exe dosyası bulunamadı.", "warning");
+      return;
+    }
+    const btnApply = document.getElementById("btn-apply-update");
+    const statusDesc = document.getElementById("update-status-desc");
+    if (btnApply) {
+      btnApply.disabled = true;
+      btnApply.textContent = "İndiriliyor ve uygulanıyor...";
+    }
+    if (statusDesc) {
+      statusDesc.textContent = "Yeni sürüm indiriliyor, lütfen bekleyin...";
+    }
+
+    try {
+      const res = await window.pywebview.api.download_and_apply_update(pendingUpdateDownloadUrl);
+      if (res && res.success) {
+        showToast("Güncelleme indirildi! Uygulama yeniden başlatılıyor...", "success", 5000);
+        if (statusDesc) statusDesc.textContent = "Uygulama yeniden başlatılıyor...";
+      } else {
+        const errMsg = res?.error || "Güncelleme uygulanamadı.";
+        showToast(errMsg, "error", 5000);
+        if (statusDesc) statusDesc.textContent = errMsg;
+        if (btnApply) {
+          btnApply.disabled = false;
+          btnApply.textContent = "Güncelle ve Yeniden Başlat";
+        }
+      }
+    } catch (err) {
+      showToast("Güncelleme hatası: " + err, "error");
+      if (btnApply) {
+        btnApply.disabled = false;
+        btnApply.textContent = "Güncelle ve Yeniden Başlat";
+      }
+    }
   }
 
   /**
@@ -883,6 +1031,7 @@
         try {
           // Ayarları yükle ve temayı uygula
           await loadSettings();
+          await syncAppInfo();
 
           // Araç modüllerini çek
           const toolsMods = await window.pywebview.api.get_modules("tools");
@@ -899,6 +1048,7 @@
           }
 
           announce(`${AppState.modulesByTab.tools.length} adet araç başarıyla yüklendi.`);
+          setTimeout(() => checkForUpdates(true), 2000);
         } catch (err) {
           console.error("Modüller alınırken hata:", err);
           showToast("Modül listesi alınamadı: " + err, "error");

@@ -17,7 +17,7 @@
         <div class="brand-logo" aria-hidden="true"></div>
         <div class="brand-text">
           <h1 class="brand-title">ModuBox</h1>
-          <span class="brand-badge">v1.0</span>
+          <span class="brand-badge" id="app-version-badge">v1.0.0</span>
         </div>
       </div>
 
@@ -184,6 +184,18 @@
           >
             <span class="settings-tab-icon" aria-hidden="true"></span>
             <span>Gelişmiş Ayarlar</span>
+          </button>
+          <button 
+            type="button" 
+            role="tab" 
+            class="settings-tab-btn" 
+            id="tab-btn-updates" 
+            aria-selected="false" 
+            aria-controls="panel-updates" 
+            data-target="panel-updates"
+          >
+            <span class="settings-tab-icon" aria-hidden="true"></span>
+            <span>Güncellemeler</span>
           </button>
         </div>
       </div>
@@ -471,6 +483,55 @@
                   <button type="button" class="btn btn-primary" id="btn-apply-imported-json" disabled>
                     Ayarları Uygula
                   </button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 5. Güncellemeler Sekmesi -->
+          <section 
+            class="settings-panel" 
+            id="panel-updates" 
+            role="tabpanel" 
+            aria-labelledby="tab-btn-updates"
+          >
+            <div class="settings-panel-header">
+              <h2 class="settings-panel-title">Uygulama Güncellemeleri</h2>
+              <p class="settings-panel-desc">GitHub Releases üzerinden yeni ModuBox sürümlerini kontrol edin ve tek tıkla güncelleyin.</p>
+            </div>
+
+            <div class="settings-group">
+              <label class="settings-label">MEVCUT SÜRÜM & DURUM</label>
+              <div class="update-card">
+                <div class="update-card-header">
+                  <div>
+                    <div class="update-version-row">
+                      <strong>ModuBox</strong>
+                      <span class="brand-badge" id="update-current-version">v1.0.0</span>
+                    </div>
+                    <p class="settings-subtext" id="update-status-desc" style="margin-top: 6px; margin-bottom: 0;">
+                      Henüz kontrol edilmedi.
+                    </p>
+                  </div>
+                  <button type="button" class="btn btn-primary" id="btn-check-updates">
+                    Güncellemeleri Denetle
+                  </button>
+                </div>
+
+                <div class="update-notes-box" id="update-notes-box" style="display: none;">
+                  <div class="update-notes-header">
+                    <span id="update-latest-label">Yeni Sürüm Bulundu</span>
+                    <span class="update-asset-size" id="update-asset-size"></span>
+                  </div>
+                  <pre class="update-notes-body" id="update-notes-body"></pre>
+                  <div class="update-actions-row">
+                    <button type="button" class="btn btn-primary" id="btn-apply-update" style="display: none;">
+                      Güncelle ve Yeniden Başlat
+                    </button>
+                    <a class="btn btn-secondary" id="link-release-page" href="#" target="_blank" rel="noopener noreferrer" style="display: none; text-decoration: none;">
+                      GitHub Sayfasını Aç
+                    </a>
+                  </div>
                 </div>
               </div>
             </div>

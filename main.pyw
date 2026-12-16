@@ -6,10 +6,19 @@ Modern, genişletilebilir ve pywebview tabanlı masaüstü uygulaması.
 import sys
 import os
 import json
+import time
 import inspect
+import tempfile
+import threading
+import subprocess
+import urllib.request
+import urllib.error
 import importlib.util
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List, Optional, Tuple
 import webview
+
+APP_VERSION = "1.0.0"
+GITHUB_REPO = "tekindev/modubox"
 
 # Türkçe karakter duyarlı sıralama tablosu
 TR_ALPHABET = "abcçdefgğhıijklmnoöprsştuüvyz"
@@ -438,6 +447,163 @@ class AppAPI:
             return self.call_module_action(module_id, "paste_clipboard")
         except Exception as e:
             return {"success": False, "error": str(e)}
+
+    def get_app_info(self) -> Dict[str, Any]:
+        """Uygulama sürüm ve çalışma modu bilgisini döner."""
+        return {
+            "version": APP_VERSION,
+            "repo": GITHUB_REPO,
+            "is_frozen": getattr(sys, "frozen", False),
+        }
+
+    def check_for_updates(self) -> Dict[str, Any]:
+        """GitHub Releases üzerinden yeni sürüm kontrolü yapar."""
+        return UpdateManager.check_for_updates()
+
+    def download_and_apply_update(self, download_url: str) -> Dict[str, Any]:
+        """Yeni .exe sürümünü indirir ve uygulamayı yeniden başlatarak uygular."""
+        return UpdateManager.download_and_apply_update(download_url)
+
+
+class UpdateManager:
+    """GitHub Releases tabanlı otomatik güncelleme yöneticisi."""
+
+    @staticmethod
+    def parse_version(version_str: str) -> Tuple[int, ...]:
+        """'v1.2.3' veya '1.2.3' biçimindeki sürüm dizgesini karşılaştırılabilir demete çevirir."""
+        cleaned = (version_str or "").strip().lstrip("vV")
+        parts = []
+        for part in cleaned.split("."):
+            digits = ""
+            for ch in part:
+                if ch.isdigit():
+                    digits += ch
+                else:
+                    break
+            parts.append(int(digits) if digits else 0)
+        return tuple(parts) if parts else (0,)
+
+    @classmethod
+    def check_for_updates(cls, timeout: int = 8) -> Dict[str, Any]:
+        """GitHub Releases API üzerinden en son sürümü sorgular."""
+        api_url = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
+        req = urllib.request.Request(
+            api_url,
+            headers={
+                "Accept": "application/vnd.github+json",
+                "User-Agent": f"ModuBox/{APP_VERSION}",
+            },
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return {
+                    "success": True,
+                    "update_available": False,
+                    "no_release": True,
+                    "current_version": APP_VERSION,
+                    "is_frozen": getattr(sys, "frozen", False),
+                    "message": "GitHub'da henüz yayınlanmış bir sürüm (Release) bulunmuyor.",
+                }
+            return {"success": False, "error": f"GitHub API hatası (HTTP {e.code})"}
+        except Exception as e:
+            return {"success": False, "error": f"Bağlantı hatası: {str(e)}"}
+
+        tag_name = data.get("tag_name") or ""
+        latest_version = tag_name.lstrip("vV")
+        release_notes = (data.get("body") or "").strip()
+        html_url = data.get("html_url") or f"https://github.com/{GITHUB_REPO}/releases"
+
+        exe_asset = None
+        for asset in data.get("assets") or []:
+            name = (asset.get("name") or "").lower()
+            if name.endswith(".exe"):
+                exe_asset = asset
+                if "modubox" in name:
+                    break
+
+        update_available = cls.parse_version(latest_version) > cls.parse_version(APP_VERSION)
+        return {
+            "success": True,
+            "update_available": update_available,
+            "no_release": False,
+            "current_version": APP_VERSION,
+            "latest_version": latest_version,
+            "tag_name": tag_name,
+            "release_notes": release_notes,
+            "html_url": html_url,
+            "download_url": exe_asset.get("browser_download_url") if exe_asset else None,
+            "asset_name": exe_asset.get("name") if exe_asset else None,
+            "asset_size": exe_asset.get("size") if exe_asset else 0,
+            "is_frozen": getattr(sys, "frozen", False),
+        }
+
+    @classmethod
+    def download_and_apply_update(cls, download_url: str) -> Dict[str, Any]:
+        """Yeni .exe dosyasını indirir, değişim betiğini başlatır ve uygulamayı kapatır."""
+        if not getattr(sys, "frozen", False):
+            return {
+                "success": False,
+                "error": "Otomatik güncelleme yalnızca derlenmiş (.exe) sürümde çalışır. Geliştirme modunda 'git pull' kullanabilirsiniz.",
+            }
+
+        if not download_url or not (
+            download_url.startswith("https://github.com/")
+            or download_url.startswith("https://objects.githubusercontent.com/")
+        ):
+            return {"success": False, "error": "Geçersiz güncelleme indirme bağlantısı."}
+
+        temp_dir = tempfile.gettempdir()
+        temp_exe = os.path.join(temp_dir, "ModuBox_Update.exe")
+        target_exe = os.path.abspath(sys.executable)
+
+        try:
+            req = urllib.request.Request(
+                download_url,
+                headers={"User-Agent": f"ModuBox/{APP_VERSION}"},
+            )
+            with urllib.request.urlopen(req, timeout=120) as resp, open(temp_exe, "wb") as out_f:
+                while True:
+                    chunk = resp.read(65536)
+                    if not chunk:
+                        break
+                    out_f.write(chunk)
+
+            if not os.path.isfile(temp_exe) or os.path.getsize(temp_exe) < 100_000:
+                return {"success": False, "error": "İndirilen güncelleme dosyası geçersiz veya eksik."}
+        except Exception as e:
+            return {"success": False, "error": f"İndirme başarısız: {str(e)}"}
+
+        bat_path = os.path.join(temp_dir, "modubox_updater.bat")
+        bat_content = (
+            "@echo off\r\n"
+            "chcp 65001 >nul\r\n"
+            "set /a count=0\r\n"
+            "timeout /t 2 /nobreak >nul\r\n"
+            ":retry\r\n"
+            f'move /y "{temp_exe}" "{target_exe}" >nul 2>&1\r\n'
+            "if errorlevel 1 (\r\n"
+            "    set /a count+=1\r\n"
+            "    if %count% GEQ 15 goto fail\r\n"
+            "    timeout /t 1 /nobreak >nul\r\n"
+            "    goto retry\r\n"
+            ")\r\n"
+            f'start "" "{target_exe}"\r\n'
+            ':fail\r\n'
+            'del "%~f0"\r\n'
+        )
+        try:
+            with open(bat_path, "w", encoding="utf-8") as bf:
+                bf.write(bat_content)
+
+            creation_flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+            subprocess.Popen(["cmd", "/c", bat_path], creationflags=creation_flags)
+            threading.Timer(0.4, lambda: os._exit(0)).start()
+            return {"success": True, "restarting": True}
+        except Exception as e:
+            return {"success": False, "error": f"Güncelleyici başlatılamadı: {str(e)}"}
 
 
 def main():
