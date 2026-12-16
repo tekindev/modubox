@@ -1,5 +1,5 @@
 """
-Alet Çantası - Windows Pano (Clipboard) Entegrasyon Modülü
+ModuBox - Windows Pano (Clipboard) Entegrasyon Modülü
 Windows Dosya Gezgini'nden kopyalanan dosyaları (CF_HDROP),
 Pano ekran alıntılarını (ImageGrab / QClipboard) ve dosya yollarını okur.
 """
@@ -15,7 +15,7 @@ CF_HDROP = 15
 
 def get_default_temp_dir() -> str:
     """Uygulama için geçici pano dizinini döner ve oluşturur."""
-    td = os.path.join(tempfile.gettempdir(), "alet_cantasi", "clipboard")
+    td = os.path.join(tempfile.gettempdir(), "modubox", "clipboard")
     os.makedirs(td, exist_ok=True)
     return td
 

@@ -1,4 +1,4 @@
-# Alet Çantası — Modüler Masaüstü Uygulaması
+# ModuBox — Modüler Masaüstü Uygulaması
 
 Python ve `pywebview` kullanılarak geliştirilmiş; koyu/açık tema destekli, dinamik modül sistemine sahip, kalıcı ayarlar sunan ve klavye dostu modern bir masaüstü araç kutusudur.
 
@@ -66,7 +66,7 @@ python main.pyw
 ## Dizin Yapısı
 
 ```text
-alet_cantasi/
+modubox/
 ├── main.pyw                  # Ana başlatıcı, modül ve ayar yöneticisi
 ├── clipboard_helper.py       # Windows pano yardımcı modülü
 ├── requirements.txt          # Python bağımlılıkları

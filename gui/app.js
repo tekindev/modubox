@@ -1,5 +1,5 @@
 /**
- * Alet Çantası - Modern Masaüstü Uygulaması
+ * ModuBox - Modern Masaüstü Uygulaması
  * İstemci Tarafı Etkileşim, Klavye Gezinimi, Ayarlar ve Python Köprüsü
  */
 

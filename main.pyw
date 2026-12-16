@@ -1,5 +1,5 @@
 """
-Alet Çantası (Desktop Toolbox) - Ana Uygulama, Modül Yöneticisi ve Ayarlar
+ModuBox (Desktop Toolbox) - Ana Uygulama, Modül Yöneticisi ve Ayarlar
 Modern, genişletilebilir ve pywebview tabanlı masaüstü uygulaması.
 """
 
@@ -478,7 +478,7 @@ def main():
 
     # pywebview penceresini oluştur ve başlat
     window = webview.create_window(
-        title="Alet Çantası",
+        title="ModuBox",
         url=index_file,
         js_api=api,
         width=1120,

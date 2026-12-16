@@ -621,7 +621,7 @@ class Tool:
                         <span style="color: #64748b; font-size: 10px;">Dosya: <strong>{file_name}</strong> | Rapor Tarihi: {date_str}</span>
                     </td>
                     <td style="text-align: right; color: #5865F2; font-weight: bold; font-size: 13px;">
-                        Alet Çantası Desktop
+                        ModuBox Desktop
                     </td>
                 </tr>
             </table>
@@ -693,7 +693,7 @@ class Tool:
             </table>
 
             <div class="footer">
-                Bu rapor Alet Çantası (Desktop Toolbox) Fotoğraf Analiz Motoru tarafından oluşturulmuştur.
+                Bu rapor ModuBox (Desktop Toolbox) Fotoğraf Analiz Motoru tarafından oluşturulmuştur.
             </div>
         </body>
         </html>

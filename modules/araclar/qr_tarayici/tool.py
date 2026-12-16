@@ -493,7 +493,7 @@ class Tool:
             return {"success": False, "error": f"Pano okunurken hata: {str(e)}"}
 
     def paste_clipboard(self) -> Dict[str, Any]:
-        """Alet Çantası ortak paste_clipboard protokolü."""
+        """ModuBox ortak paste_clipboard protokolü."""
         return self.scan_clipboard()
 
     def scan_camera_native(self) -> Dict[str, Any]:

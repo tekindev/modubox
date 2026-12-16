@@ -720,7 +720,7 @@
 
     async function apiCall(action, params = {}) {
       if (!window.App || !window.App.callAction) {
-        throw new Error("Alet Çantası köprüsü hazır değil.");
+        throw new Error("ModuBox köprüsü hazır değil.");
       }
       const res = await window.App.callAction(MODULE_ID, action, params);
       if (res && typeof res === "object" && res.data !== undefined) {

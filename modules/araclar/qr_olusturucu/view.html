@@ -539,7 +539,7 @@
           wifiForm.style.display = "none";
           textInput.readOnly = false;
           if (tpl === "text") {
-            textInput.value = "Merhaba Dünya! Antigravity Alet Çantası";
+            textInput.value = "Merhaba Dünya! ModuBox";
           } else if (tpl === "url") {
             textInput.value = "https://antigravity.google/";
           } else if (tpl === "vcard") {
@@ -1075,7 +1075,7 @@
     // PNG İndir
     function handleDownloadPng() {
       const dataUrl = canvas.toDataURL("image/png");
-      const filename = "alet_cantasi_qr.png";
+      const filename = "modubox_qr.png";
 
       if (window.App && window.App.callAction) {
         window.App.callAction("qr_olusturucu", "save_qr_file", {
@@ -1148,7 +1148,7 @@
       svg += `</g>\n</svg>`;
 
       const dataUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-      const filename = "alet_cantasi_qr.svg";
+      const filename = "modubox_qr.svg";
 
       if (window.App && window.App.callAction) {
         window.App.callAction("qr_olusturucu", "save_qr_file", {

@@ -68,7 +68,7 @@ class Tool:
             "ec": error_correction.upper(),
         }
 
-    def save_qr_file(self, data_url: str, default_name: str = "alet_cantasi_qr.png") -> Dict[str, Any]:
+    def save_qr_file(self, data_url: str, default_name: str = "modubox_qr.png") -> Dict[str, Any]:
         """
         İşletim sistemi 'Farklı Kaydet' diyaloğunu açar ve görseli kullanıcı dosya yoluna yazar.
         data_url: 'data:image/png;base64,...' veya 'data:image/svg+xml;charset=utf-8,...'

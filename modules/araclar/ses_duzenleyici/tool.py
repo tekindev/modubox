@@ -40,7 +40,7 @@ class Tool:
     def __init__(self):
         self.base_dir = os.path.dirname(os.path.abspath(__file__))
         self.ffmpeg_exe = self._find_ffmpeg()
-        self.temp_dir = os.path.join(tempfile.gettempdir(), "alet_cantasi_ses_duzenleyici")
+        self.temp_dir = os.path.join(tempfile.gettempdir(), "modubox_ses_duzenleyici")
         os.makedirs(self.temp_dir, exist_ok=True)
         self._lock = threading.Lock()
         self._clip_counter = 0
@@ -388,7 +388,7 @@ class Tool:
 
         # Eğer hedef yol verilmediyse varsayılan İndirilenler klasörüne kaydet
         if not target_path:
-            out_name = f"AletCantasi_Ses_{int(time.time())}.{export_format}"
+            out_name = f"ModuBox_Ses_{int(time.time())}.{export_format}"
             target_path = os.path.join(self.get_default_output_folder(), out_name)
 
         os.makedirs(os.path.dirname(os.path.abspath(target_path)), exist_ok=True)

@@ -37,7 +37,7 @@ class Tool:
     def __init__(self):
         self.base_dir = os.path.dirname(os.path.abspath(__file__))
         self.ffmpeg_exe = self._find_ffmpeg()
-        self.temp_dir = os.path.join(tempfile.gettempdir(), "alet_cantasi_ses_kayit")
+        self.temp_dir = os.path.join(tempfile.gettempdir(), "modubox_ses_kayit")
         os.makedirs(self.temp_dir, exist_ok=True)
 
         # Kayıt durumu değişkenleri
