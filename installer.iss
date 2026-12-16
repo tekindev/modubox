@@ -24,6 +24,7 @@ WizardStyle=modern
 PrivilegesRequired=lowest
 ShowLanguageDialog=yes
 UsePreviousLanguage=no
+SetupIconFile=gui\modubox.ico
 UninstallDisplayIcon={app}\ModuBox.exe
 
 [Languages]

@@ -64,6 +64,7 @@ if ($LASTEXITCODE -ne 0) {
 # 6. PyInstaller ile ModuBox.exe derle
 Write-Host "ModuBox.exe derleniyor..." -ForegroundColor Cyan
 python -m PyInstaller --noconfirm --onefile --windowed --name ModuBox `
+    --icon "gui\modubox.ico" `
     --add-data "gui;gui" `
     --hidden-import clipboard_helper `
     --hidden-import cv2 `
