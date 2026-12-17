@@ -19,7 +19,7 @@ import importlib.util
 from typing import Dict, Any, List, Optional, Tuple
 import webview
 
-APP_VERSION = "1.0.3"
+APP_VERSION = "1.0.4"
 GITHUB_REPO = "tekindev/modubox"
 
 # Türkçe karakter duyarlı sıralama tablosu
@@ -674,12 +674,19 @@ class UpdateManager:
         html_url = data.get("html_url") or f"https://github.com/{GITHUB_REPO}/releases"
 
         exe_asset = None
-        for asset in data.get("assets") or []:
+        assets = data.get("assets") or []
+        for asset in assets:
             name = (asset.get("name") or "").lower()
-            if name.endswith(".exe"):
+            if name.endswith("setup.exe") and "modubox" in name:
                 exe_asset = asset
-                if "modubox" in name:
-                    break
+                break
+        if exe_asset is None:
+            for asset in assets:
+                name = (asset.get("name") or "").lower()
+                if name.endswith(".exe"):
+                    exe_asset = asset
+                    if "modubox" in name:
+                        break
 
         update_available = cls.parse_version(latest_version) > cls.parse_version(APP_VERSION)
         return {
@@ -713,15 +720,20 @@ class UpdateManager:
             return {"success": False, "error": "Geçersiz güncelleme indirme bağlantısı."}
 
         temp_dir = tempfile.gettempdir()
-        temp_exe = os.path.join(temp_dir, "ModuBox_Update.exe")
+        is_setup_installer = download_url.lower().endswith("setup.exe")
+        temp_exe = os.path.join(
+            temp_dir,
+            "ModuBox_Setup_Update.exe" if is_setup_installer else "ModuBox_Update.exe",
+        )
         target_exe = os.path.abspath(sys.executable)
+        install_dir = os.path.dirname(target_exe)
 
         try:
             req = urllib.request.Request(
                 download_url,
                 headers={"User-Agent": f"ModuBox/{APP_VERSION}"},
             )
-            with urllib.request.urlopen(req, timeout=120) as resp, open(temp_exe, "wb") as out_f:
+            with urllib.request.urlopen(req, timeout=180) as resp, open(temp_exe, "wb") as out_f:
                 while True:
                     chunk = resp.read(65536)
                     if not chunk:
@@ -734,26 +746,40 @@ class UpdateManager:
             return {"success": False, "error": f"İndirme başarısız: {str(e)}"}
 
         bat_path = os.path.join(temp_dir, "modubox_updater.bat")
-        bat_content = (
-            "@echo off\r\n"
-            "chcp 65001 >nul\r\n"
-            "set /a count=0\r\n"
-            "timeout /t 2 /nobreak >nul\r\n"
-            ":retry\r\n"
-            f'move /y "{temp_exe}" "{target_exe}" >nul 2>&1\r\n'
-            "if errorlevel 1 (\r\n"
-            "    set /a count+=1\r\n"
-            "    if %count% GEQ 15 goto fail\r\n"
-            "    timeout /t 1 /nobreak >nul\r\n"
-            "    goto retry\r\n"
-            ")\r\n"
-            "set _MEIPASS=\r\n"
-            "set _MEIPASS2=\r\n"
-            "set PYINSTALLER_RESET_ENVIRONMENT=1\r\n"
-            f'start "" "{target_exe}"\r\n'
-            ':fail\r\n'
-            'del "%~f0"\r\n'
-        )
+        if is_setup_installer:
+            bat_content = (
+                "@echo off\r\n"
+                "chcp 65001 >nul\r\n"
+                "timeout /t 2 /nobreak >nul\r\n"
+                f'"{temp_exe}" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /DIR="{install_dir}"\r\n'
+                "set _MEIPASS=\r\n"
+                "set _MEIPASS2=\r\n"
+                "set PYINSTALLER_RESET_ENVIRONMENT=1\r\n"
+                f'start "" "{target_exe}"\r\n'
+                f'del /f /q "{temp_exe}" >nul 2>&1\r\n'
+                'del "%~f0"\r\n'
+            )
+        else:
+            bat_content = (
+                "@echo off\r\n"
+                "chcp 65001 >nul\r\n"
+                "set /a count=0\r\n"
+                "timeout /t 2 /nobreak >nul\r\n"
+                ":retry\r\n"
+                f'move /y "{temp_exe}" "{target_exe}" >nul 2>&1\r\n'
+                "if errorlevel 1 (\r\n"
+                "    set /a count+=1\r\n"
+                "    if %count% GEQ 15 goto fail\r\n"
+                "    timeout /t 1 /nobreak >nul\r\n"
+                "    goto retry\r\n"
+                ")\r\n"
+                "set _MEIPASS=\r\n"
+                "set _MEIPASS2=\r\n"
+                "set PYINSTALLER_RESET_ENVIRONMENT=1\r\n"
+                f'start "" "{target_exe}"\r\n'
+                ':fail\r\n'
+                'del "%~f0"\r\n'
+            )
         try:
             with open(bat_path, "w", encoding="utf-8") as bf:
                 bf.write(bat_content)

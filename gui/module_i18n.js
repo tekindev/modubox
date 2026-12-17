@@ -301,6 +301,47 @@
     "Seçili Videoları İndir": ["Download Selected", "Ausgewählte laden", "Télécharger la sélection", "Descargar seleccionados"],
     "0 video indirilmek üzere hazır": ["0 videos ready to download", "0 Videos bereit", "0 vidéo prête", "0 vídeos listos"],
     "Video Önizleme": ["Video Preview", "Videovorschau", "Aperçu vidéo", "Vista previa"],
+
+    // QR Dosya Aktarımı
+    "QR Dosya Aktarımı": ["QR File Transfer", "QR-Dateiübertragung", "Transfert QR", "Transferencia QR"],
+    "QR kod okutarak telefon ve bilgisayar arasında aynı Wi-Fi üzerinden çift yönlü dosya ve metin aktarımı": [
+      "Two-way wireless file and text transfer between phone and PC over local Wi-Fi via QR code",
+      "Bidirektionale Datei- und Textübertragung zwischen Handy und PC per QR-Code im WLAN",
+      "Transfert bidirectionnel de fichiers et textes entre téléphone et PC en Wi-Fi par QR code",
+      "Transferencia bidireccional de archivos y texto entre teléfono y PC por Wi-Fi mediante código QR"
+    ],
+    "Sunucuyu Başlat": ["Start Server", "Server starten", "Démarrer le serveur", "Iniciar servidor"],
+    "Sunucuyu Durdur": ["Stop Server", "Server stoppen", "Arrêter le serveur", "Detener servidor"],
+    "Durdu": ["Stopped", "Gestoppt", "Arrêté", "Detenido"],
+    "Yeni QR": ["New QR", "Neuer QR", "Nouveau QR", "Nuevo QR"],
+    "Aktarım Sunucusu Hazır": ["Transfer Server Ready", "Übertragungsserver bereit", "Serveur prêt", "Servidor listo"],
+    "Telefonunuzla eşleştirmek için sunucuyu başlatın ve ekrandaki QR kodu okutun.": [
+      "Start the server and scan the QR code with your phone to pair.",
+      "Starten Sie den Server und scannen Sie den QR-Code mit Ihrem Handy.",
+      "Démarrez le serveur et scannez le QR code avec votre téléphone.",
+      "Inicia el servidor y escanea el código QR con tu teléfono."
+    ],
+    "Yerel Ağ Adresi (IP)": ["Local Network Address (IP)", "Lokale Netzwerkadresse (IP)", "Adresse réseau locale (IP)", "Dirección de red local (IP)"],
+    "Bağlantı İpuçları": ["Connection Tips", "Verbindungstipps", "Conseils de connexion", "Consejos de conexión"],
+    "Telefondan Gelenler": ["From Phone", "Vom Handy", "Depuis le téléphone", "Desde el teléfono"],
+    "Telefona Gönder": ["Send to Phone", "Ans Handy senden", "Envoyer au téléphone", "Enviar al teléfono"],
+    "Gelen Dosyalar": ["Received Files", "Empfangene Dateien", "Fichiers reçus", "Archivos recibidos"],
+    "Gelen Metin ve Linkler": ["Received Text & Links", "Empfangene Texte & Links", "Textes et liens reçus", "Textos y enlaces recibidos"],
+    "Telefondan henüz dosya gelmedi.": ["No files received from phone yet.", "Noch keine Dateien vom Handy erhalten.", "Aucun fichier reçu du téléphone.", "Aún no se han recibido archivos."],
+    "Telefondan henüz metin gelmedi.": ["No text received from phone yet.", "Noch kein Text vom Handy erhalten.", "Aucun texte reçu du téléphone.", "Aún no se ha recibido texto."],
+    "Telefona Dosya Paylaş": ["Share Files to Phone", "Dateien ans Handy teilen", "Partager des fichiers", "Compartir archivos al teléfono"],
+    "Telefona paylaşılan dosya yok.": ["No files shared to phone.", "Keine Dateien geteilt.", "Aucun fichier partagé.", "No hay archivos compartidos."],
+    "Telefona Metin / Link Gönder": ["Send Text / Link to Phone", "Text / Link ans Handy senden", "Envoyer texte / lien", "Enviar texto / enlace"],
+    "Telefona göndermek istediğiniz metin veya bağlantıyı yazın...": [
+      "Type text or link to send to your phone...",
+      "Text oder Link zum Senden ans Handy eingeben...",
+      "Saisissez un texte ou un lien à envoyer au téléphone...",
+      "Escribe texto o enlace para enviar al teléfono..."
+    ],
+    "Telefona gönderilen metin yok.": ["No text sent to phone.", "Kein Text gesendet.", "Aucun texte envoyé.", "No se ha enviado texto."],
+    "Tarayıcıda Aç": ["Open in Browser", "Im Browser öffnen", "Ouvrir dans le navigateur", "Abrir en navegador"],
+    "Kaldır": ["Remove", "Entfernen", "Retirer", "Quitar"],
+    "Aç": ["Open", "Öffnen", "Ouvrir", "Abrir"],
   };
 
   const LANG_INDEX = { en: 0, de: 1, fr: 2, es: 3 };

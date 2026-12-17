@@ -1,6 +1,6 @@
 ; ModuBox Inno Setup Kurulum Betigi
 #ifndef AppVersion
-  #define AppVersion "1.0.1"
+  #define AppVersion "1.0.4"
 #endif
 
 [Setup]
@@ -26,6 +26,12 @@ ShowLanguageDialog=yes
 UsePreviousLanguage=no
 SetupIconFile=gui\modubox.ico
 UninstallDisplayIcon={app}\ModuBox.exe
+CloseApplications=yes
+VersionInfoVersion={#AppVersion}.0
+VersionInfoCompany=tekindev
+VersionInfoDescription=ModuBox Kurulum Sihirbazi
+VersionInfoProductName=ModuBox
+VersionInfoProductVersion={#AppVersion}
 
 [Languages]
 Name: "turkish"; MessagesFile: "compiler:Languages\Turkish.isl"
@@ -107,6 +113,12 @@ german.CompQrScan=QR-Code-Scanner
 french.CompQrScan=Scanner QR
 spanish.CompQrScan=Escáner QR
 
+turkish.CompQrTransfer=QR Dosya Aktarımı
+english.CompQrTransfer=QR File Transfer
+german.CompQrTransfer=QR-Dateiübertragung
+french.CompQrTransfer=Transfert QR
+spanish.CompQrTransfer=Transferencia QR
+
 turkish.CompResim=Resim Dönüştürücü
 english.CompResim=Image Converter
 german.CompResim=Bildkonverter
@@ -145,6 +157,7 @@ Name: "mod_medya"; Description: "{cm:CompMedya}"; Types: full
 Name: "mod_metin"; Description: "{cm:CompMetin}"; Types: full
 Name: "mod_qrgen"; Description: "{cm:CompQrGen}"; Types: full
 Name: "mod_qrscan"; Description: "{cm:CompQrScan}"; Types: full
+Name: "mod_qrtransfer"; Description: "{cm:CompQrTransfer}"; Types: full
 Name: "mod_resim"; Description: "{cm:CompResim}"; Types: full
 Name: "mod_sesedit"; Description: "{cm:CompSesEdit}"; Types: full
 Name: "mod_sesrec"; Description: "{cm:CompSesRec}"; Types: full
@@ -161,7 +174,7 @@ Name: "{app}\modules\tools_tools"
 Name: "{app}\modules\veriler"
 
 [Files]
-Source: "dist\ModuBox.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "dist\ModuBox\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
@@ -228,6 +241,7 @@ begin
     AddPendingMod(PendingList, 'mod_metin', 'metin_araclari');
     AddPendingMod(PendingList, 'mod_qrgen', 'qr_olusturucu');
     AddPendingMod(PendingList, 'mod_qrscan', 'qr_tarayici');
+    AddPendingMod(PendingList, 'mod_qrtransfer', 'qr_dosya_aktarimi');
     AddPendingMod(PendingList, 'mod_resim', 'resim_donusturucu');
     AddPendingMod(PendingList, 'mod_sesedit', 'ses_duzenleyici');
     AddPendingMod(PendingList, 'mod_sesrec', 'ses_kaydedici');

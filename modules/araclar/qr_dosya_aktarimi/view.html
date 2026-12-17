@@ -1,0 +1,990 @@
+<div class="module-view" data-module="qr_dosya_aktarimi">
+  <div class="module-header">
+    <div class="module-title-group">
+      <span class="module-icon-badge" aria-hidden="true"></span>
+      <div>
+        <h2 class="module-title">QR Dosya Aktarımı</h2>
+        <p class="module-subtitle">QR kod okutarak telefon ve bilgisayar arasında aynı Wi-Fi üzerinden çift yönlü dosya ve metin aktarımı</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn btn-secondary" id="qrx-btn-open-folder" title="Kayıt Klasörünü Aç">
+        <span>Klasörü Aç</span>
+      </button>
+      <button type="button" class="btn btn-primary" id="qrx-btn-toggle-server">
+        <span id="qrx-toggle-label">Sunucuyu Başlat</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="qrx-layout">
+    <!-- Sol Sütun: QR Kod, Bağlantı ve Ayarlar -->
+    <div class="qrx-left">
+      <div class="qrx-card">
+        <div class="qrx-status-row">
+          <span class="qrx-status-pill" id="qrx-status-pill">
+            <span class="qrx-dot"></span>
+            <span id="qrx-status-text">Durdu</span>
+          </span>
+          <button type="button" class="btn btn-secondary qrx-btn-xs" id="qrx-btn-regen" disabled title="Oturum anahtarını ve QR kodu yenile">
+            <span>Yeni QR</span>
+          </button>
+        </div>
+
+        <div class="qrx-qr-stage" id="qrx-qr-stage">
+          <div class="qrx-qr-placeholder" id="qrx-qr-placeholder">
+            <div class="qrx-qr-icon" aria-hidden="true">📱</div>
+            <p class="qrx-qr-ph-title">Aktarım Sunucusu Hazır</p>
+            <p class="qrx-qr-ph-sub">Telefonunuzla eşleştirmek için sunucuyu başlatın ve ekrandaki QR kodu okutun.</p>
+          </div>
+          <div class="qrx-qr-frame" id="qrx-qr-frame" style="display: none;">
+            <img id="qrx-qr-img" alt="QR Bağlantı Kodu" />
+          </div>
+        </div>
+
+        <div class="qrx-url-box" id="qrx-url-box" style="display: none;">
+          <input type="text" id="qrx-url-input" class="qrx-url-input" readonly aria-label="Bağlantı Adresi" />
+          <button type="button" class="btn btn-secondary qrx-btn-xs" id="qrx-btn-copy-url">Kopyala</button>
+        </div>
+
+        <div class="qrx-field">
+          <label for="qrx-ip-select" class="qrx-label">Yerel Ağ Adresi (IP)</label>
+          <select id="qrx-ip-select" class="qrx-select"></select>
+        </div>
+
+        <div class="qrx-field">
+          <label for="qrx-save-dir" class="qrx-label">Kayıt Klasörü</label>
+          <div class="qrx-dir-row">
+            <input type="text" id="qrx-save-dir" class="qrx-input" readonly />
+            <button type="button" class="btn btn-secondary qrx-btn-xs" id="qrx-btn-pick-dir">Klasör Seç...</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bağlantı & Modem Bilgilendirme Kutucuğu -->
+      <div class="qrx-info-box" role="note">
+        <div class="qrx-info-header">
+          <span class="qrx-info-icon" aria-hidden="true">ℹ️</span>
+          <strong>Bağlantı İpuçları</strong>
+        </div>
+        <ul class="qrx-info-list">
+          <li>Telefon ve bilgisayar <strong>aynı Wi-Fi ağında</strong> (veya telefonun mobil erişim noktasında) olmalıdır.</li>
+          <li>Kafe, yurt veya okul gibi ortak Wi-Fi ağlarında modem <em>istemci yalıtımı (AP Isolation)</em> açıksa cihazlar birbirini göremeyebilir.</li>
+          <li>İlk başlatmada Windows Güvenlik Duvarı izin isterse <strong>Özel ağlar</strong> için onay verin.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Sağ Sütun: Çift Yönlü Aktarım Sekmeleri -->
+    <div class="qrx-right">
+      <div class="qrx-tabs" role="tablist">
+        <button type="button" class="qrx-tab active" id="qrx-tab-in" role="tab" aria-selected="true">
+          <span>Telefondan Gelenler</span>
+          <span class="qrx-badge" id="qrx-badge-in">0</span>
+        </button>
+        <button type="button" class="qrx-tab" id="qrx-tab-out" role="tab" aria-selected="false">
+          <span>Telefona Gönder</span>
+          <span class="qrx-badge" id="qrx-badge-out">0</span>
+        </button>
+      </div>
+
+      <!-- Sekme 1: Telefondan Gelenler -->
+      <div class="qrx-panel active" id="qrx-panel-in">
+        <div class="qrx-card">
+          <div class="qrx-section-head">
+            <div>
+              <h3 class="qrx-section-title">Gelen Dosyalar</h3>
+              <span class="qrx-meta-sub" id="qrx-in-stats">0 dosya · 0 B</span>
+            </div>
+            <button type="button" class="btn btn-secondary qrx-btn-xs" id="qrx-btn-clear-in">Listeyi Temizle</button>
+          </div>
+          <div class="qrx-list" id="qrx-received-files">
+            <div class="qrx-empty">Telefondan henüz dosya gelmedi.</div>
+          </div>
+        </div>
+
+        <div class="qrx-card">
+          <div class="qrx-section-head">
+            <h3 class="qrx-section-title">Gelen Metin ve Linkler</h3>
+          </div>
+          <div class="qrx-list" id="qrx-received-texts">
+            <div class="qrx-empty">Telefondan henüz metin gelmedi.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sekme 2: Telefona Gönder (PC -> Telefon) -->
+      <div class="qrx-panel" id="qrx-panel-out">
+        <div class="qrx-card">
+          <div class="qrx-section-head">
+            <h3 class="qrx-section-title">Telefona Dosya Paylaş</h3>
+            <div class="qrx-inline-actions">
+              <button type="button" class="btn btn-primary qrx-btn-xs" id="qrx-btn-add-files">Dosya Seç...</button>
+              <button type="button" class="btn btn-secondary qrx-btn-xs" id="qrx-btn-clear-out-files">Temizle</button>
+            </div>
+          </div>
+          <p class="qrx-hint">Buraya eklediğiniz dosyalar telefon ekranındaki "PC'den Gelenler" sekmesinde anında görünür ve indirilebilir.</p>
+          <div class="qrx-list" id="qrx-shared-files">
+            <div class="qrx-empty">Telefona paylaşılan dosya yok.</div>
+          </div>
+        </div>
+
+        <div class="qrx-card">
+          <div class="qrx-section-head">
+            <h3 class="qrx-section-title">Telefona Metin / Link Gönder</h3>
+            <div class="qrx-inline-actions">
+              <button type="button" class="btn btn-secondary qrx-btn-xs" id="qrx-btn-paste-text">Panodan Yapıştır</button>
+              <button type="button" class="btn btn-secondary qrx-btn-xs" id="qrx-btn-clear-out-texts">Temizle</button>
+            </div>
+          </div>
+          <textarea id="qrx-out-textarea" class="qrx-textarea" rows="3" placeholder="Telefona göndermek istediğiniz metin veya bağlantıyı yazın..."></textarea>
+          <div class="qrx-send-row">
+            <button type="button" class="btn btn-primary" id="qrx-btn-send-text">Telefona Gönder</button>
+          </div>
+          <div class="qrx-list" id="qrx-shared-texts" style="margin-top: 12px;">
+            <div class="qrx-empty">Telefona gönderilen metin yok.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  [data-module="qr_dosya_aktarimi"] .qrx-layout {
+    display: grid;
+    grid-template-columns: 330px 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+
+  @media (max-width: 960px) {
+    [data-module="qr_dosya_aktarimi"] .qrx-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-left,
+  [data-module="qr_dosya_aktarimi"] .qrx-right {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-status-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 11px;
+    border-radius: var(--radius-full);
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--bg-input);
+    color: var(--text-muted);
+    border: 1px solid var(--border-subtle);
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-status-pill.running {
+    background: rgba(59, 165, 92, 0.16);
+    color: var(--status-online);
+    border-color: rgba(59, 165, 92, 0.35);
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-qr-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 220px;
+    background: var(--bg-input);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-qr-placeholder {
+    text-align: center;
+    max-width: 240px;
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-qr-icon {
+    font-size: 34px;
+    margin-bottom: 8px;
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-qr-ph-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-header);
+    margin-bottom: 4px;
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-qr-ph-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-qr-frame {
+    background: #ffffff;
+    padding: 10px;
+    border-radius: 10px;
+    box-shadow: var(--shadow-card);
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-qr-frame img {
+    display: block;
+    width: 196px;
+    height: 196px;
+    image-rendering: pixelated;
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-url-box {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-url-input,
+  [data-module="qr_dosya_aktarimi"] .qrx-input,
+  [data-module="qr_dosya_aktarimi"] .qrx-select {
+    width: 100%;
+    background: var(--bg-input);
+    color: var(--text-normal);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    padding: 7px 10px;
+    font-size: 12px;
+    outline: none;
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-url-input {
+    font-family: var(--font-mono);
+    user-select: text;
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-field {
+    margin-top: 10px;
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 5px;
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-dir-row {
+    display: flex;
+    gap: 6px;
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-btn-xs {
+    padding: 6px 10px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-info-box {
+    background: rgba(88, 101, 242, 0.1);
+    border: 1px solid rgba(88, 101, 242, 0.3);
+    border-radius: var(--radius-lg);
+    padding: 13px 15px;
+    font-size: 12px;
+    color: var(--text-normal);
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-info-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 7px;
+    font-size: 13px;
+    color: var(--text-header);
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-info-list {
+    margin-left: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    color: var(--text-normal);
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: 6px;
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-tab {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px 12px;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background 0.15s, color 0.15s;
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-tab:hover {
+    background: var(--bg-hover);
+    color: var(--text-header);
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-tab.active {
+    background: var(--brand);
+    color: #ffffff;
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: var(--radius-full);
+    font-size: 11px;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.22);
+    color: inherit;
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-panel {
+    display: none;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-panel.active {
+    display: flex;
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-section-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-header);
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-meta-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-inline-actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 280px;
+    overflow-y: auto;
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-empty {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 12px;
+    padding: 20px 10px;
+    background: var(--bg-input);
+    border-radius: var(--radius-md);
+    border: 1px dashed var(--border-subtle);
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--bg-input);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 10px 12px;
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-item-col {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-item-info {
+    min-width: 0;
+    flex: 1;
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-item-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-header);
+    word-break: break-word;
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-item-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-item-text {
+    font-size: 13px;
+    color: var(--text-normal);
+    white-space: pre-wrap;
+    word-break: break-word;
+    user-select: text;
+    background: var(--bg-card);
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-subtle);
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-item-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-textarea {
+    width: 100%;
+    background: var(--bg-input);
+    color: var(--text-normal);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 10px 12px;
+    font-family: inherit;
+    font-size: 13px;
+    resize: vertical;
+    outline: none;
+    user-select: text;
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-textarea:focus {
+    border-color: var(--border-focus);
+  }
+
+  [data-module="qr_dosya_aktarimi"] .qrx-send-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 8px;
+  }
+
+  [data-module="qr_dosya_aktarimi"] .btn-danger-soft {
+    background: rgba(237, 66, 69, 0.16);
+    color: var(--status-danger);
+    border: 1px solid rgba(237, 66, 69, 0.35);
+  }
+
+  [data-module="qr_dosya_aktarimi"] .btn-danger-soft:hover {
+    background: var(--status-danger);
+    color: #ffffff;
+  }
+</style>
+
+<script>
+  (function () {
+    const MOD_ID = "qr_dosya_aktarimi";
+    const root = document.querySelector('[data-module="qr_dosya_aktarimi"]');
+    if (!root) return;
+
+    const btnToggle = document.getElementById("qrx-btn-toggle-server");
+    const toggleLabel = document.getElementById("qrx-toggle-label");
+    const btnOpenFolder = document.getElementById("qrx-btn-open-folder");
+    const btnRegen = document.getElementById("qrx-btn-regen");
+    const statusPill = document.getElementById("qrx-status-pill");
+    const statusText = document.getElementById("qrx-status-text");
+    const qrPlaceholder = document.getElementById("qrx-qr-placeholder");
+    const qrFrame = document.getElementById("qrx-qr-frame");
+    const qrImg = document.getElementById("qrx-qr-img");
+    const urlBox = document.getElementById("qrx-url-box");
+    const urlInput = document.getElementById("qrx-url-input");
+    const btnCopyUrl = document.getElementById("qrx-btn-copy-url");
+    const ipSelect = document.getElementById("qrx-ip-select");
+    const saveDirInput = document.getElementById("qrx-save-dir");
+    const btnPickDir = document.getElementById("qrx-btn-pick-dir");
+
+    const tabIn = document.getElementById("qrx-tab-in");
+    const tabOut = document.getElementById("qrx-tab-out");
+    const panelIn = document.getElementById("qrx-panel-in");
+    const panelOut = document.getElementById("qrx-panel-out");
+    const badgeIn = document.getElementById("qrx-badge-in");
+    const badgeOut = document.getElementById("qrx-badge-out");
+
+    const inStats = document.getElementById("qrx-in-stats");
+    const btnClearIn = document.getElementById("qrx-btn-clear-in");
+    const receivedFilesEl = document.getElementById("qrx-received-files");
+    const receivedTextsEl = document.getElementById("qrx-received-texts");
+
+    const btnAddFiles = document.getElementById("qrx-btn-add-files");
+    const btnClearOutFiles = document.getElementById("qrx-btn-clear-out-files");
+    const sharedFilesEl = document.getElementById("qrx-shared-files");
+    const btnPasteText = document.getElementById("qrx-btn-paste-text");
+    const btnClearOutTexts = document.getElementById("qrx-btn-clear-out-texts");
+    const outTextarea = document.getElementById("qrx-out-textarea");
+    const btnSendText = document.getElementById("qrx-btn-send-text");
+    const sharedTextsEl = document.getElementById("qrx-shared-texts");
+
+    let isRunning = false;
+    let lastKnownInFiles = -1;
+    let lastKnownInTexts = -1;
+    let lastRenderHash = "";
+    let pollTimer = null;
+
+    function call(action, params = {}) {
+      return window.App.callAction(MOD_ID, action, params);
+    }
+
+    function toast(msg, type = "info") {
+      if (window.App && window.App.showToast) {
+        window.App.showToast(msg, type);
+      }
+    }
+
+    function formatSize(bytes) {
+      if (!bytes) return "0 B";
+      const units = ["B", "KB", "MB", "GB"];
+      let i = 0, v = Number(bytes);
+      while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+      return (i === 0 ? v : v.toFixed(1)) + " " + units[i];
+    }
+
+    function switchTab(which) {
+      const isIn = which === "in";
+      tabIn.classList.toggle("active", isIn);
+      tabOut.classList.toggle("active", !isIn);
+      tabIn.setAttribute("aria-selected", isIn ? "true" : "false");
+      tabOut.setAttribute("aria-selected", !isIn ? "true" : "false");
+      panelIn.classList.toggle("active", isIn);
+      panelOut.classList.toggle("active", !isIn);
+    }
+
+    tabIn.addEventListener("click", () => switchTab("in"));
+    tabOut.addEventListener("click", () => switchTab("out"));
+
+    function renderInterfaces(interfaces, currentIp) {
+      const prevVal = ipSelect.value;
+      const sig = (interfaces || []).map((x) => x.ip).join(",");
+      if (ipSelect.dataset.sig !== sig) {
+        ipSelect.dataset.sig = sig;
+        ipSelect.innerHTML = "";
+        (interfaces || []).forEach((iface) => {
+          const opt = document.createElement("option");
+          opt.value = iface.ip;
+          opt.textContent = iface.label || iface.ip;
+          ipSelect.appendChild(opt);
+        });
+      }
+      if (currentIp) {
+        ipSelect.value = currentIp;
+      } else if (prevVal) {
+        ipSelect.value = prevVal;
+      }
+    }
+
+    function renderReceivedFiles(files, totalBytes) {
+      inStats.textContent = `${files.length} dosya · ${formatSize(totalBytes)}`;
+      if (!files.length) {
+        receivedFilesEl.innerHTML = '<div class="qrx-empty">Telefondan henüz dosya gelmedi.</div>';
+        return;
+      }
+      receivedFilesEl.innerHTML = "";
+      files.forEach((f) => {
+        const row = document.createElement("div");
+        row.className = "qrx-item";
+
+        const info = document.createElement("div");
+        info.className = "qrx-item-info";
+        const nameEl = document.createElement("div");
+        nameEl.className = "qrx-item-name";
+        nameEl.textContent = f.name;
+        const subEl = document.createElement("div");
+        subEl.className = "qrx-item-sub";
+        subEl.textContent = `${formatSize(f.size)} · ${f.time || ""}`;
+        info.appendChild(nameEl);
+        info.appendChild(subEl);
+
+        const actions = document.createElement("div");
+        actions.className = "qrx-item-actions";
+
+        const btnOpen = document.createElement("button");
+        btnOpen.type = "button";
+        btnOpen.className = "btn btn-secondary qrx-btn-xs";
+        btnOpen.textContent = "Aç";
+        btnOpen.addEventListener("click", () => call("open_file", { path: f.path }));
+
+        const btnShow = document.createElement("button");
+        btnShow.type = "button";
+        btnShow.className = "btn btn-secondary qrx-btn-xs";
+        btnShow.textContent = "Klasörde Göster";
+        btnShow.addEventListener("click", () => call("show_in_folder", { path: f.path }));
+
+        actions.appendChild(btnOpen);
+        actions.appendChild(btnShow);
+        row.appendChild(info);
+        row.appendChild(actions);
+        receivedFilesEl.appendChild(row);
+      });
+    }
+
+    function renderReceivedTexts(texts) {
+      if (!texts.length) {
+        receivedTextsEl.innerHTML = '<div class="qrx-empty">Telefondan henüz metin gelmedi.</div>';
+        return;
+      }
+      receivedTextsEl.innerHTML = "";
+      texts.forEach((t) => {
+        const row = document.createElement("div");
+        row.className = "qrx-item qrx-item-col";
+
+        const textEl = document.createElement("div");
+        textEl.className = "qrx-item-text";
+        textEl.textContent = t.text;
+        row.appendChild(textEl);
+
+        const actions = document.createElement("div");
+        actions.className = "qrx-item-actions";
+
+        const btnCopy = document.createElement("button");
+        btnCopy.type = "button";
+        btnCopy.className = "btn btn-secondary qrx-btn-xs";
+        btnCopy.textContent = "Kopyala";
+        btnCopy.addEventListener("click", async () => {
+          const res = await call("copy_text_to_clipboard", { text: t.text });
+          if (res.success && res.data && res.data.success) {
+            toast("Metin panoya kopyalandı!", "success");
+          }
+        });
+        actions.appendChild(btnCopy);
+
+        if (t.is_url) {
+          const btnUrl = document.createElement("button");
+          btnUrl.type = "button";
+          btnUrl.className = "btn btn-primary qrx-btn-xs";
+          btnUrl.textContent = "Tarayıcıda Aç";
+          btnUrl.addEventListener("click", () => call("open_url_in_browser", { url: t.text }));
+          actions.appendChild(btnUrl);
+        }
+
+        const timeEl = document.createElement("span");
+        timeEl.className = "qrx-item-sub";
+        timeEl.style.marginLeft = "auto";
+        timeEl.textContent = t.time || "";
+        actions.appendChild(timeEl);
+
+        row.appendChild(actions);
+        receivedTextsEl.appendChild(row);
+      });
+    }
+
+    function renderSharedFiles(files) {
+      if (!files.length) {
+        sharedFilesEl.innerHTML = '<div class="qrx-empty">Telefona paylaşılan dosya yok.</div>';
+        return;
+      }
+      sharedFilesEl.innerHTML = "";
+      files.forEach((f) => {
+        const row = document.createElement("div");
+        row.className = "qrx-item";
+
+        const info = document.createElement("div");
+        info.className = "qrx-item-info";
+        const nameEl = document.createElement("div");
+        nameEl.className = "qrx-item-name";
+        nameEl.textContent = f.name;
+        const subEl = document.createElement("div");
+        subEl.className = "qrx-item-sub";
+        subEl.textContent = `${formatSize(f.size)} · ${f.time || ""}`;
+        info.appendChild(nameEl);
+        info.appendChild(subEl);
+
+        const btnDel = document.createElement("button");
+        btnDel.type = "button";
+        btnDel.className = "btn btn-danger-soft qrx-btn-xs";
+        btnDel.textContent = "Kaldır";
+        btnDel.addEventListener("click", async () => {
+          const res = await call("remove_shared_file", { file_id: f.id });
+          if (res.success && res.data) applyStatus(res.data, false);
+        });
+
+        row.appendChild(info);
+        row.appendChild(btnDel);
+        sharedFilesEl.appendChild(row);
+      });
+    }
+
+    function renderSharedTexts(texts) {
+      if (!texts.length) {
+        sharedTextsEl.innerHTML = '<div class="qrx-empty">Telefona gönderilen metin yok.</div>';
+        return;
+      }
+      sharedTextsEl.innerHTML = "";
+      texts.forEach((t) => {
+        const row = document.createElement("div");
+        row.className = "qrx-item qrx-item-col";
+
+        const textEl = document.createElement("div");
+        textEl.className = "qrx-item-text";
+        textEl.textContent = t.text;
+        row.appendChild(textEl);
+
+        const actions = document.createElement("div");
+        actions.className = "qrx-item-actions";
+
+        const btnDel = document.createElement("button");
+        btnDel.type = "button";
+        btnDel.className = "btn btn-danger-soft qrx-btn-xs";
+        btnDel.textContent = "Kaldır";
+        btnDel.addEventListener("click", async () => {
+          const res = await call("remove_shared_text", { text_id: t.id });
+          if (res.success && res.data) applyStatus(res.data, false);
+        });
+        actions.appendChild(btnDel);
+
+        const timeEl = document.createElement("span");
+        timeEl.className = "qrx-item-sub";
+        timeEl.style.marginLeft = "auto";
+        timeEl.textContent = t.time || "";
+        actions.appendChild(timeEl);
+
+        row.appendChild(actions);
+        sharedTextsEl.appendChild(row);
+      });
+    }
+
+    function applyStatus(data, notifyNew = true) {
+      if (!data) return;
+      isRunning = Boolean(data.running);
+
+      statusPill.classList.toggle("running", isRunning);
+      statusText.textContent = isRunning ? `Çalışıyor (:${data.port})` : "Durdu";
+      toggleLabel.textContent = isRunning ? "Sunucuyu Durdur" : "Sunucuyu Başlat";
+      btnToggle.classList.toggle("btn-primary", !isRunning);
+      btnToggle.classList.toggle("btn-danger-soft", isRunning);
+      btnRegen.disabled = !isRunning;
+      ipSelect.disabled = isRunning;
+
+      if (isRunning && data.qr_data_url) {
+        qrPlaceholder.style.display = "none";
+        qrFrame.style.display = "block";
+        if (qrImg.src !== data.qr_data_url) {
+          qrImg.src = data.qr_data_url;
+        }
+        urlBox.style.display = "flex";
+        urlInput.value = data.url || "";
+      } else {
+        qrPlaceholder.style.display = "block";
+        qrFrame.style.display = "none";
+        urlBox.style.display = "none";
+      }
+
+      if (data.save_dir) {
+        saveDirInput.value = data.save_dir;
+      }
+
+      renderInterfaces(data.interfaces || [], isRunning ? data.ip : "");
+
+      const inFiles = data.received_files || [];
+      const inTexts = data.received_texts || [];
+      const outFiles = data.shared_files || [];
+      const outTexts = data.shared_texts || [];
+
+      if (notifyNew && lastKnownInFiles >= 0 && inFiles.length > lastKnownInFiles) {
+        toast(`Telefondan yeni dosya geldi: ${inFiles[0].name}`, "success");
+      }
+      if (notifyNew && lastKnownInTexts >= 0 && inTexts.length > lastKnownInTexts) {
+        toast("Telefondan yeni metin geldi!", "success");
+      }
+      lastKnownInFiles = inFiles.length;
+      lastKnownInTexts = inTexts.length;
+
+      badgeIn.textContent = String(inFiles.length + inTexts.length);
+      badgeOut.textContent = String(outFiles.length + outTexts.length);
+
+      const sig = JSON.stringify([inFiles, inTexts, outFiles, outTexts]);
+      if (sig !== lastRenderHash) {
+        lastRenderHash = sig;
+        renderReceivedFiles(inFiles, data.total_received_bytes || 0);
+        renderReceivedTexts(inTexts);
+        renderSharedFiles(outFiles);
+        renderSharedTexts(outTexts);
+      }
+    }
+
+    async function refreshStatus(notifyNew = true) {
+      if (!document.body.contains(root)) {
+        if (pollTimer) clearInterval(pollTimer);
+        return;
+      }
+      try {
+        const res = await call("get_status");
+        if (res.success && res.data) {
+          applyStatus(res.data, notifyNew);
+        }
+      } catch (e) {
+        // Sessizce sonraki döngüyü bekle
+      }
+    }
+
+    btnToggle.addEventListener("click", async () => {
+      btnToggle.disabled = true;
+      try {
+        if (isRunning) {
+          const res = await call("stop_server");
+          if (res.success && res.data) {
+            applyStatus(res.data, false);
+            toast("Aktarım sunucusu durduruldu.", "info");
+          }
+        } else {
+          const res = await call("start_server", {
+            ip: ipSelect.value || null,
+            save_dir: saveDirInput.value || null,
+          });
+          if (res.success && res.data && res.data.success) {
+            applyStatus(res.data, false);
+            toast("Sunucu başlatıldı! QR kodu telefonunuzla okutun.", "success");
+          } else {
+            toast((res.data && res.data.error) || res.error || "Sunucu başlatılamadı.", "error");
+          }
+        }
+      } finally {
+        btnToggle.disabled = false;
+      }
+    });
+
+    btnRegen.addEventListener("click", async () => {
+      const res = await call("regenerate_token");
+      if (res.success && res.data && res.data.success) {
+        applyStatus(res.data, false);
+        toast("Yeni oturum QR kodu oluşturuldu.", "info");
+      }
+    });
+
+    btnCopyUrl.addEventListener("click", async () => {
+      if (!urlInput.value) return;
+      const res = await call("copy_text_to_clipboard", { text: urlInput.value });
+      if (res.success && res.data && res.data.success) {
+        toast("Bağlantı adresi panoya kopyalandı!", "success");
+      }
+    });
+
+    btnPickDir.addEventListener("click", async () => {
+      const res = await call("select_save_folder");
+      if (res.success && res.data && res.data.save_dir) {
+        saveDirInput.value = res.data.save_dir;
+        toast("Kayıt klasörü güncellendi.", "success");
+      }
+    });
+
+    btnOpenFolder.addEventListener("click", () => call("open_save_folder"));
+
+    btnClearIn.addEventListener("click", async () => {
+      const res = await call("clear_received_history");
+      if (res.success && res.data) {
+        applyStatus(res.data, false);
+        toast("Gelenler listesi temizlendi.", "info");
+      }
+    });
+
+    btnAddFiles.addEventListener("click", async () => {
+      const res = await call("add_shared_files_dialog");
+      if (res.success && res.data && !res.data.cancelled) {
+        applyStatus(res.data, false);
+        if (res.data.added > 0) {
+          toast(`${res.data.added} dosya telefonla paylaşıldı.`, "success");
+        }
+      }
+    });
+
+    btnClearOutFiles.addEventListener("click", async () => {
+      const res = await call("clear_shared_files");
+      if (res.success && res.data) applyStatus(res.data, false);
+    });
+
+    btnPasteText.addEventListener("click", async () => {
+      const res = await call("get_clipboard_text");
+      if (res.success && res.data && res.data.text) {
+        outTextarea.value = res.data.text;
+        outTextarea.focus();
+      } else {
+        toast("Panoda metin bulunamadı.", "warning");
+      }
+    });
+
+    btnSendText.addEventListener("click", async () => {
+      const txt = outTextarea.value.trim();
+      if (!txt) {
+        toast("Göndermek için bir metin yazın.", "warning");
+        return;
+      }
+      const res = await call("send_text_to_phone", { text: txt });
+      if (res.success && res.data && res.data.success) {
+        outTextarea.value = "";
+        applyStatus(res.data, false);
+        toast("Metin telefona gönderildi!", "success");
+      } else {
+        toast((res.data && res.data.error) || "Metin gönderilemedi.", "error");
+      }
+    });
+
+    btnClearOutTexts.addEventListener("click", async () => {
+      const res = await call("clear_shared_texts");
+      if (res.success && res.data) applyStatus(res.data, false);
+    });
+
+    // İlk yükleme + canlı güncelleme
+    refreshStatus(false);
+    pollTimer = setInterval(() => {
+      if (isRunning) refreshStatus(true);
+    }, 1500);
+  })();
+</script>

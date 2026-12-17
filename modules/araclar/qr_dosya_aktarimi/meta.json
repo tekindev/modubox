@@ -1,0 +1,15 @@
+{
+  "id": "qr_dosya_aktarimi",
+  "version": "1.0.0",
+  "name": "QR Dosya Aktarımı",
+  "description": "QR kod okutarak telefon ve bilgisayar arasında aynı Wi-Fi üzerinden çift yönlü dosya ve metin aktarımı",
+  "entry": "tool.py",
+  "icon": "",
+  "languages": [
+    "tr",
+    "en",
+    "de",
+    "fr",
+    "es"
+  ]
+}
