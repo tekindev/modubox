@@ -1,5 +1,6 @@
 {
   "id": "metin_araclari",
+  "version": "1.0.0",
   "name": "Metin Araçları",
   "description": "Kelime sayacı, harf dönüştürücü ve metin analiz araçları",
   "entry": "tool.py",

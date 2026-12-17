@@ -1,5 +1,6 @@
 {
   "id": "kripto_kodlayici",
+  "version": "1.0.0",
   "name": "Kripto & Kodlama",
   "description": "Hash üretici (MD5, SHA256), Base64 ve URL kodlama/çözme araçları",
   "entry": "tool.py",

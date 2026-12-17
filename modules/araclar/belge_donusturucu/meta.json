@@ -1,5 +1,6 @@
 {
   "id": "belge_donusturucu",
+  "version": "1.0.0",
   "name": "Belge Dönüştürme",
   "description": "Belgeleri (DOCX, PDF, EPUB, TXT, HTML, MD, ODT, RTF) ve resimleri dönüştürme, tek belge halinde birleştirme aracı",
   "entry": "tool.py",

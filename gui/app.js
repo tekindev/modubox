@@ -19,10 +19,27 @@
       sort_by: "usage",
       modules_dir: "modules",
       usage_stats: {},
+      pinned_modules: [],
+    },
+    moduleUpdates: {},
+    storeCatalog: [],
+    storeFilter: "all",
+    contextMenu: {
+      moduleId: null,
+      triggerEl: null,
+      menuBtnEl: null,
+    },
+    confirmState: {
+      onConfirm: null,
+      returnFocusEl: null,
     },
     isReady: false,
     lastFocusedElement: null,
   };
+
+  function tr(key, params = {}) {
+    return window.I18N ? window.I18N.t(key, params) : key;
+  }
 
   const WORKSPACE_TABS = ["tools"];
 
@@ -181,9 +198,28 @@
       }
 
       const activeModId = AppState.activeModuleId[tabId];
+      const hasPinned = modules.some((m) => Boolean(m.pinned));
+      const hasUnpinned = modules.some((m) => !m.pinned);
+      let dividerInserted = false;
 
       modules.forEach((mod, idx) => {
+        if (hasPinned && hasUnpinned && !mod.pinned && !dividerInserted) {
+          const divider = document.createElement("div");
+          divider.className = "tool-pinned-divider";
+          divider.setAttribute("aria-hidden", "true");
+          listEl.appendChild(divider);
+          dividerInserted = true;
+        }
+
         const isActive = mod.id === activeModId;
+        const isPinned = Boolean(mod.pinned);
+        const updateInfo = AppState.moduleUpdates[mod.id];
+        const hasUpdate = Boolean(updateInfo && updateInfo.update_available);
+
+        const row = document.createElement("div");
+        row.className = `tool-item-row ${isActive ? "active" : ""}`;
+        row.setAttribute("data-id", mod.id);
+
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = `tool-item ${isActive ? "active" : ""}`;
@@ -199,10 +235,32 @@
         const iconHtml = mod.icon ? `<span class="tool-item-icon" aria-hidden="true">${mod.icon}</span>` : "";
         const modName = window.I18N ? window.I18N.getModuleName(mod) : mod.name;
         const modDesc = window.I18N ? window.I18N.getModuleDesc(mod) : (mod.description || "");
+        const pinBadgeHtml = isPinned
+          ? `<span class="tool-item-pin-badge" title="${escapeHtml(tr("sidebar.pinned"))}" aria-hidden="true">📌</span>`
+          : "";
+        const updateTooltip = hasUpdate
+          ? tr("sidebar.update_tooltip", {
+              local: updateInfo.local_version || mod.version || "1.0.0",
+              remote: updateInfo.remote_version || "",
+            })
+          : "";
+        const updateBadgeHtml = hasUpdate
+          ? `<span class="tool-item-update-badge" title="${escapeHtml(updateTooltip)}" aria-hidden="true">↑ ${escapeHtml(tr("sidebar.update_badge"))}</span>`
+          : "";
+
+        const ariaParts = [modName];
+        if (isPinned) ariaParts.push(tr("sidebar.pinned"));
+        if (hasUpdate) ariaParts.push(updateTooltip);
+        btn.setAttribute("aria-label", ariaParts.join(" — "));
+
         btn.innerHTML = `
           ${iconHtml}
           <div class="tool-item-info">
-            <span class="tool-item-name">${escapeHtml(modName)}</span>
+            <div class="tool-item-name-row">
+              <span class="tool-item-name">${escapeHtml(modName)}</span>
+              ${pinBadgeHtml}
+              ${updateBadgeHtml}
+            </div>
             <span class="tool-item-desc">${escapeHtml(modDesc)}</span>
           </div>
         `;
@@ -211,7 +269,37 @@
           selectModule(mod.id, true, tabId);
         });
 
-        listEl.appendChild(btn);
+        const menuBtn = document.createElement("button");
+        menuBtn.type = "button";
+        menuBtn.className = "tool-item-menu-btn";
+        menuBtn.setAttribute("aria-haspopup", "menu");
+        menuBtn.setAttribute("aria-expanded", "false");
+        const moreLabel = tr("ctx.more_actions", { name: modName });
+        menuBtn.setAttribute("aria-label", moreLabel);
+        menuBtn.setAttribute("title", moreLabel);
+        menuBtn.textContent = "⋮";
+        menuBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openModuleContextMenu(mod.id, {
+            anchorEl: menuBtn,
+            triggerEl: menuBtn,
+            menuBtnEl: menuBtn,
+          });
+        });
+
+        row.addEventListener("contextmenu", (e) => {
+          e.preventDefault();
+          openModuleContextMenu(mod.id, {
+            x: e.clientX,
+            y: e.clientY,
+            triggerEl: btn,
+            menuBtnEl: menuBtn,
+          });
+        });
+
+        row.appendChild(btn);
+        row.appendChild(menuBtn);
+        listEl.appendChild(row);
       });
     });
   }
@@ -219,7 +307,7 @@
   /**
    * Bir modülü etkinleştirir ve arayüzünü yükler.
    */
-  async function selectModule(moduleId, focusContent = false, tabId = null) {
+  async function selectModule(moduleId, focusContent = false, tabId = null, forceReload = false) {
     if (!tabId) {
       tabId = "tools";
     }
@@ -230,7 +318,7 @@
 
     if (!containerEl) return;
 
-    if (AppState.activeModuleId[tabId] === moduleId && containerEl.querySelector(".module-view")) {
+    if (!forceReload && AppState.activeModuleId[tabId] === moduleId && containerEl.querySelector(".module-view")) {
       if (focusContent) moveFocusToContent(tabId);
       return;
     }
@@ -245,7 +333,9 @@
         tab.classList.toggle("active", isCur);
         tab.setAttribute("aria-selected", isCur ? "true" : "false");
         tab.setAttribute("tabindex", isCur ? "0" : "-1");
-        if (isCur && AppState.activeTabId === tabId) {
+        const row = tab.closest(".tool-item-row");
+        if (row) row.classList.toggle("active", isCur);
+        if (isCur && AppState.activeTabId === tabId && !forceReload) {
           tab.focus();
         }
       });
@@ -391,7 +481,14 @@
       } else if (window.ModuleI18N) {
         window.ModuleI18N.translateModuleContainer(activeLang);
       }
-      if (storeCatalogLoaded) {
+      if (AppState.storeCatalog.length > 0) {
+        updateModuleUpdateBadges(AppState.storeCatalog, false);
+        renderStoreCatalog(AppState.storeCatalog);
+        const statusLine = document.getElementById("store-status-line");
+        if (statusLine && storeCatalogLoaded) {
+          statusLine.textContent = tr("store.listed", { count: AppState.storeCatalog.length });
+        }
+      } else if (storeCatalogLoaded) {
         loadStoreCatalog(false);
       }
     }
@@ -601,6 +698,20 @@
     if (btnStoreInstallAll) {
       btnStoreInstallAll.addEventListener("click", () => installAllStoreModules());
     }
+
+    const btnStoreUpdateAll = document.getElementById("btn-store-update-all");
+    if (btnStoreUpdateAll) {
+      btnStoreUpdateAll.addEventListener("click", () => updateAllStoreModules());
+    }
+
+    document.querySelectorAll(".store-filter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const filterKey = btn.getAttribute("data-filter") || "all";
+        setStoreFilter(filterKey);
+      });
+    });
+
+    setupContextMenuAndConfirmEvents();
 
     const langSelect = document.getElementById("language-select");
     if (langSelect) {
@@ -930,6 +1041,8 @@
     switchSettingsTab("panel-store");
     if (!storeCatalogLoaded) {
       loadStoreCatalog(false);
+    } else if (AppState.storeCatalog.length > 0) {
+      renderStoreCatalog(AppState.storeCatalog);
     }
   }
 
@@ -965,13 +1078,110 @@
     }
   }
 
+  function updateModuleUpdateBadges(catalog, rerenderSidebar = true) {
+    const items = Array.isArray(catalog) ? catalog : [];
+    const updatesMap = {};
+    let installedCount = 0;
+    let availableCount = 0;
+    let updatesCount = 0;
+
+    items.forEach((item) => {
+      if (item.installed) {
+        installedCount += 1;
+        if (item.update_available) {
+          updatesCount += 1;
+        }
+        updatesMap[item.id] = {
+          local_version: item.local_version || "1.0.0",
+          remote_version: item.remote_version || item.version || "1.0.0",
+          update_available: Boolean(item.update_available),
+        };
+      } else {
+        availableCount += 1;
+      }
+    });
+
+    AppState.moduleUpdates = updatesMap;
+
+    const sidebarBadge = document.getElementById("sidebar-store-update-badge");
+    const settingsBadge = document.getElementById("settings-store-update-badge");
+    [sidebarBadge, settingsBadge].forEach((badge) => {
+      if (!badge) return;
+      if (updatesCount > 0) {
+        badge.textContent = String(updatesCount);
+        badge.removeAttribute("hidden");
+      } else {
+        badge.setAttribute("hidden", "");
+      }
+    });
+
+    const countAll = document.getElementById("store-count-all");
+    const countAvail = document.getElementById("store-count-available");
+    const countInst = document.getElementById("store-count-installed");
+    const countUpd = document.getElementById("store-count-updates");
+    if (countAll) countAll.textContent = String(items.length);
+    if (countAvail) countAvail.textContent = String(availableCount);
+    if (countInst) countInst.textContent = String(installedCount);
+    if (countUpd) countUpd.textContent = String(updatesCount);
+
+    const updatesFilterBtn = document.querySelector('.store-filter-btn[data-filter="updates"]');
+    if (updatesFilterBtn) {
+      updatesFilterBtn.classList.toggle("has-updates", updatesCount > 0);
+    }
+
+    const btnUpdateAll = document.getElementById("btn-store-update-all");
+    if (btnUpdateAll) {
+      if (updatesCount > 0) {
+        btnUpdateAll.textContent = tr("store.update_all", { count: updatesCount });
+        btnUpdateAll.removeAttribute("hidden");
+      } else {
+        btnUpdateAll.setAttribute("hidden", "");
+      }
+    }
+
+    if (rerenderSidebar && AppState.isReady) {
+      renderToolList("tools");
+    }
+  }
+
+  function setStoreFilter(filterKey) {
+    AppState.storeFilter = filterKey || "all";
+    document.querySelectorAll(".store-filter-btn").forEach((btn) => {
+      const isSelected = btn.getAttribute("data-filter") === AppState.storeFilter;
+      btn.classList.toggle("active", isSelected);
+      btn.setAttribute("aria-selected", isSelected ? "true" : "false");
+    });
+    renderStoreCatalog(AppState.storeCatalog);
+  }
+
+  async function checkModuleUpdatesInBackground() {
+    if (!window.pywebview?.api?.get_store_catalog) return;
+    try {
+      const res = await window.pywebview.api.get_store_catalog(false);
+      if (!res || !res.success) return;
+      const catalog = res.catalog || [];
+      AppState.storeCatalog = catalog;
+      storeCatalogLoaded = true;
+      updateModuleUpdateBadges(catalog, true);
+      renderStoreCatalog(catalog);
+      const statusLine = document.getElementById("store-status-line");
+      if (statusLine) statusLine.textContent = tr("store.listed", { count: catalog.length });
+
+      const updatesCount = catalog.filter((i) => i.installed && i.update_available).length;
+      if (updatesCount > 0) {
+        const msg = tr("toast.module_updates_found", { count: updatesCount });
+        showToast(msg, "info", 4500);
+        announce(msg);
+      }
+    } catch (_) {}
+  }
+
   async function loadStoreCatalog(forceRefresh = false) {
     if (!window.pywebview?.api?.get_store_catalog) return;
     const statusLine = document.getElementById("store-status-line");
-    const listEl = document.getElementById("store-catalog-list");
     const btnRefresh = document.getElementById("btn-store-refresh");
 
-    if (statusLine) statusLine.textContent = "GitHub üzerinden modül kataloğu alınıyor...";
+    if (statusLine) statusLine.textContent = tr("store.loading");
     if (btnRefresh) btnRefresh.disabled = true;
 
     try {
@@ -984,7 +1194,9 @@
       }
       storeCatalogLoaded = true;
       const catalog = res.catalog || [];
-      if (statusLine) statusLine.textContent = `${catalog.length} modül listelendi.`;
+      AppState.storeCatalog = catalog;
+      updateModuleUpdateBadges(catalog, true);
+      if (statusLine) statusLine.textContent = tr("store.listed", { count: catalog.length });
       renderStoreCatalog(catalog);
     } catch (err) {
       if (statusLine) statusLine.textContent = "Katalog yüklenirken hata oluştu.";
@@ -999,8 +1211,25 @@
     if (!listEl) return;
     listEl.innerHTML = "";
     const trFn = window.I18N ? window.I18N.t : (k) => k;
+    const allItems = Array.isArray(catalog) ? catalog : [];
+    const filter = AppState.storeFilter || "all";
 
-    catalog.forEach((item) => {
+    const filtered = allItems.filter((item) => {
+      if (filter === "available") return !item.installed;
+      if (filter === "installed") return Boolean(item.installed);
+      if (filter === "updates") return Boolean(item.installed && item.update_available);
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      const emptyDiv = document.createElement("div");
+      emptyDiv.className = "store-empty-filter";
+      emptyDiv.textContent = trFn(`store.empty_filter.${filter}`);
+      listEl.appendChild(emptyDiv);
+      return;
+    }
+
+    filtered.forEach((item) => {
       const card = document.createElement("div");
       card.className = "store-card";
 
@@ -1013,7 +1242,21 @@
       titleText.textContent = window.I18N ? window.I18N.getModuleName(item) : item.name;
       titleRow.appendChild(titleText);
 
-      if (item.installed) {
+      const verBadge = document.createElement("span");
+      verBadge.className = "store-version-badge";
+      if (item.installed && item.update_available) {
+        verBadge.textContent = `v${item.local_version || "1.0.0"} → v${item.remote_version || item.version || "1.0.0"}`;
+      } else {
+        verBadge.textContent = `v${item.remote_version || item.version || "1.0.0"}`;
+      }
+      titleRow.appendChild(verBadge);
+
+      if (item.installed && item.update_available) {
+        const updBadge = document.createElement("span");
+        updBadge.className = "store-update-badge";
+        updBadge.textContent = trFn("store.update_available");
+        titleRow.appendChild(updBadge);
+      } else if (item.installed) {
         const instBadge = document.createElement("span");
         instBadge.className = "store-dep-badge ready";
         instBadge.textContent = trFn("store.installed");
@@ -1051,7 +1294,8 @@
 
       const actionBtn = document.createElement("button");
       actionBtn.type = "button";
-      actionBtn.className = item.installed ? "btn btn-sm btn-secondary" : "btn btn-sm btn-primary";
+      const isPrimaryAction = !item.installed || Boolean(item.update_available);
+      actionBtn.className = isPrimaryAction ? "btn btn-sm btn-primary" : "btn btn-sm btn-secondary";
       actionBtn.textContent = item.installed ? trFn("store.update") : trFn("store.install");
       actionBtn.addEventListener("click", () => installStoreModule(item.id, actionBtn));
       actions.appendChild(actionBtn);
@@ -1134,7 +1378,12 @@
       const res = await window.pywebview.api.install_store_module(moduleId);
       if (res && res.success) {
         applyUpdatedModulesList(res.modules);
-        showToast(`'${moduleId}' başarıyla kuruldu!`, "success");
+        if (AppState.activeModuleId.tools === moduleId) {
+          selectModule(moduleId, false, "tools", true);
+        }
+        const modObj = (res.modules || []).find((m) => m.id === moduleId) || { id: moduleId, name: moduleId };
+        const modName = window.I18N ? window.I18N.getModuleName(modObj) : modObj.name;
+        showToast(tr("toast.updated_module", { name: modName }), "success");
         await loadStoreCatalog(false);
       } else {
         const msg = res?.error || "Modül kurulamadı.";
@@ -1212,25 +1461,385 @@
     }
   }
 
+  async function updateAllStoreModules() {
+    if (!window.pywebview?.api?.update_all_store_modules) return;
+    const btnUpdAll = document.getElementById("btn-store-update-all");
+    const statusLine = document.getElementById("store-status-line");
+    if (btnUpdAll) {
+      btnUpdAll.disabled = true;
+      btnUpdAll.textContent = tr("store.updating_all");
+    }
+    if (statusLine) statusLine.textContent = tr("store.updating_all");
+    startStoreProgressPolling();
+
+    try {
+      const res = await window.pywebview.api.update_all_store_modules();
+      if (res && res.success) {
+        applyUpdatedModulesList(res.modules);
+        const updatedIds = res.updated || [];
+        if (AppState.activeModuleId.tools && updatedIds.includes(AppState.activeModuleId.tools)) {
+          selectModule(AppState.activeModuleId.tools, false, "tools", true);
+        }
+        const msg = tr("toast.all_updates_done", { count: updatedIds.length });
+        showToast(msg, "success", 4500);
+        announce(msg);
+        await loadStoreCatalog(false);
+      } else {
+        const msg = res?.error || "Toplu güncelleme başarısız.";
+        if (statusLine) statusLine.textContent = msg;
+        showToast(msg, "error", 5000);
+      }
+    } catch (err) {
+      showToast("Toplu güncelleme hatası: " + err, "error");
+    } finally {
+      stopStoreProgressPolling(true);
+      if (btnUpdAll) {
+        btnUpdAll.disabled = false;
+      }
+    }
+  }
+
   async function uninstallStoreModule(moduleId, btn) {
     if (!window.pywebview?.api?.uninstall_store_module) return;
-    btn.disabled = true;
-    btn.textContent = "Kaldırılıyor...";
+    const modObj = (AppState.modulesByTab.tools || []).find((m) => m.id === moduleId) || { id: moduleId, name: moduleId };
+    const modName = window.I18N ? window.I18N.getModuleName(modObj) : modObj.name;
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = tr("store.removing");
+    }
     try {
       const res = await window.pywebview.api.uninstall_store_module(moduleId);
       if (res && res.success) {
+        delete AppState.moduleUpdates[moduleId];
         applyUpdatedModulesList(res.modules);
-        showToast(`'${moduleId}' kaldırıldı.`, "info");
-        await loadStoreCatalog(false);
+        const msg = tr("toast.deleted_module", { name: modName });
+        showToast(msg, "info");
+        announce(msg);
+        if (storeCatalogLoaded) {
+          await loadStoreCatalog(false);
+        }
       } else {
         showToast(res?.error || "Modül kaldırılamadı.", "error");
-        btn.disabled = false;
-        btn.textContent = "Kaldır";
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = tr("store.remove");
+        }
       }
     } catch (err) {
       showToast("Kaldırma hatası: " + err, "error");
-      btn.disabled = false;
-      btn.textContent = "Kaldır";
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = tr("store.remove");
+      }
+    }
+  }
+
+  // ==========================================================================
+  // Modül Bağlam Menüsü (Sağ Tık / Uygulama Tuşu / Üç Nokta) & Onay Penceresi
+  // ==========================================================================
+
+  function getModuleDisplayNameById(moduleId) {
+    const mod = (AppState.modulesByTab.tools || []).find((m) => m.id === moduleId);
+    if (!mod) return moduleId;
+    return window.I18N ? window.I18N.getModuleName(mod) : mod.name;
+  }
+
+  function openModuleContextMenu(moduleId, opts = {}) {
+    const menu = document.getElementById("module-context-menu");
+    if (!menu) return;
+
+    const mod = (AppState.modulesByTab.tools || []).find((m) => m.id === moduleId);
+    if (!mod) return;
+
+    closeModuleContextMenu(false);
+
+    const isPinned = Boolean(mod.pinned);
+    const updateInfo = AppState.moduleUpdates[moduleId];
+    const hasUpdate = Boolean(updateInfo && updateInfo.update_available);
+
+    const pinLabel = document.getElementById("ctx-label-pin");
+    const updateBtn = document.getElementById("ctx-btn-update");
+    const updateLabel = document.getElementById("ctx-label-update");
+
+    if (pinLabel) {
+      pinLabel.textContent = isPinned ? tr("ctx.unpin") : tr("ctx.pin");
+    }
+    if (updateBtn && updateLabel) {
+      updateBtn.classList.toggle("highlight", hasUpdate);
+      updateLabel.textContent = hasUpdate
+        ? tr("ctx.update_version", { version: updateInfo.remote_version || "" })
+        : tr("ctx.update");
+    }
+
+    AppState.contextMenu = {
+      moduleId,
+      triggerEl: opts.triggerEl || null,
+      menuBtnEl: opts.menuBtnEl || null,
+    };
+
+    if (opts.menuBtnEl) {
+      opts.menuBtnEl.setAttribute("aria-expanded", "true");
+    }
+
+    menu.removeAttribute("hidden");
+    menu.style.visibility = "hidden";
+    menu.style.left = "0px";
+    menu.style.top = "0px";
+
+    const menuRect = menu.getBoundingClientRect();
+    let left = 0;
+    let top = 0;
+
+    if (typeof opts.x === "number" && typeof opts.y === "number") {
+      left = opts.x;
+      top = opts.y;
+    } else if (opts.anchorEl) {
+      const rect = opts.anchorEl.getBoundingClientRect();
+      left = rect.right + 4;
+      top = rect.top;
+      if (left + menuRect.width > window.innerWidth - 8) {
+        left = Math.max(8, rect.left - menuRect.width - 4);
+      }
+    }
+
+    left = Math.max(8, Math.min(left, window.innerWidth - menuRect.width - 8));
+    top = Math.max(8, Math.min(top, window.innerHeight - menuRect.height - 8));
+
+    menu.style.left = `${left}px`;
+    menu.style.top = `${top}px`;
+    menu.style.visibility = "visible";
+
+    const firstItem = menu.querySelector(".context-menu-item:not([disabled])");
+    if (firstItem) {
+      firstItem.focus();
+    }
+  }
+
+  function closeModuleContextMenu(restoreFocus = true) {
+    const menu = document.getElementById("module-context-menu");
+    if (!menu || menu.hasAttribute("hidden")) return;
+
+    menu.setAttribute("hidden", "");
+    const { triggerEl, menuBtnEl } = AppState.contextMenu;
+    if (menuBtnEl) {
+      menuBtnEl.setAttribute("aria-expanded", "false");
+    }
+    AppState.contextMenu = { moduleId: null, triggerEl: null, menuBtnEl: null };
+
+    if (restoreFocus && triggerEl && document.contains(triggerEl)) {
+      triggerEl.focus();
+    }
+  }
+
+  function openConfirmModal({ title, message, confirmText, onConfirm, returnFocusEl }) {
+    const modal = document.getElementById("confirm-modal");
+    if (!modal) return;
+
+    const titleEl = document.getElementById("confirm-modal-title");
+    const msgEl = document.getElementById("confirm-modal-message");
+    const okBtn = document.getElementById("confirm-btn-ok");
+    const cancelBtn = document.getElementById("confirm-btn-cancel");
+
+    if (titleEl) titleEl.textContent = title || tr("confirm.delete_title");
+    if (msgEl) msgEl.textContent = message || "";
+    if (okBtn) okBtn.textContent = confirmText || tr("confirm.delete_btn");
+    if (cancelBtn) cancelBtn.textContent = tr("confirm.cancel");
+
+    AppState.confirmState = {
+      onConfirm: typeof onConfirm === "function" ? onConfirm : null,
+      returnFocusEl: returnFocusEl || document.activeElement,
+    };
+
+    modal.removeAttribute("hidden");
+    if (cancelBtn) {
+      cancelBtn.focus();
+    }
+  }
+
+  function closeConfirmModal(restoreFocus = true) {
+    const modal = document.getElementById("confirm-modal");
+    if (!modal || modal.hasAttribute("hidden")) return;
+
+    modal.setAttribute("hidden", "");
+    const returnEl = AppState.confirmState.returnFocusEl;
+    AppState.confirmState = { onConfirm: null, returnFocusEl: null };
+
+    if (restoreFocus && returnEl && document.contains(returnEl)) {
+      returnEl.focus();
+    }
+  }
+
+  async function togglePinModule(moduleId) {
+    if (!window.pywebview?.api?.toggle_pin_module) return;
+    const modName = getModuleDisplayNameById(moduleId);
+    try {
+      const res = await window.pywebview.api.toggle_pin_module(moduleId);
+      if (res && res.success) {
+        AppState.settings.pinned_modules = res.pinned_modules || [];
+        AppState.modulesByTab.tools = res.modules || AppState.modulesByTab.tools;
+        renderToolList("tools");
+        const targetTab = document.getElementById(`tab-tools-${moduleId}`);
+        if (targetTab) targetTab.focus();
+        const msg = res.pinned
+          ? tr("toast.pinned", { name: modName })
+          : tr("toast.unpinned", { name: modName });
+        showToast(msg, "info");
+        announce(msg);
+      } else {
+        showToast(res?.error || "Sabitleme değiştirilemedi.", "error");
+      }
+    } catch (err) {
+      showToast("Sabitleme hatası: " + err, "error");
+    }
+  }
+
+  async function updateModuleFromContextMenu(moduleId) {
+    if (!window.pywebview?.api?.install_store_module) return;
+    const modName = getModuleDisplayNameById(moduleId);
+    showToast(tr("toast.updating_module", { name: modName }), "info");
+    try {
+      const res = await window.pywebview.api.install_store_module(moduleId);
+      if (res && res.success) {
+        applyUpdatedModulesList(res.modules);
+        if (AppState.activeModuleId.tools === moduleId) {
+          selectModule(moduleId, false, "tools", true);
+        }
+        const msg = tr("toast.updated_module", { name: modName });
+        showToast(msg, "success");
+        announce(msg);
+        await checkModuleUpdatesInBackground();
+      } else {
+        showToast(res?.error || "Modül güncellenemedi.", "error", 5000);
+      }
+    } catch (err) {
+      showToast("Güncelleme hatası: " + err, "error");
+    }
+  }
+
+  async function openModuleFolder(moduleId) {
+    if (!window.pywebview?.api?.open_module_folder) return;
+    try {
+      const res = await window.pywebview.api.open_module_folder(moduleId);
+      if (res && res.success) {
+        showToast(tr("toast.folder_opened"), "info");
+      } else {
+        showToast(res?.error || "Klasör açılamadı.", "error");
+      }
+    } catch (err) {
+      showToast("Klasör açma hatası: " + err, "error");
+    }
+  }
+
+  function deleteModuleWithConfirm(moduleId, returnFocusEl) {
+    const modName = getModuleDisplayNameById(moduleId);
+    openConfirmModal({
+      title: tr("confirm.delete_title"),
+      message: tr("confirm.delete_message", { name: modName }),
+      confirmText: tr("confirm.delete_btn"),
+      returnFocusEl,
+      onConfirm: async () => {
+        await uninstallStoreModule(moduleId, null);
+        if (AppState.storeCatalog.length > 0) {
+          const updatedCat = AppState.storeCatalog.map((item) =>
+            item.id === moduleId
+              ? { ...item, installed: false, local_version: null, update_available: false }
+              : item
+          );
+          AppState.storeCatalog = updatedCat;
+          updateModuleUpdateBadges(updatedCat, false);
+          renderStoreCatalog(updatedCat);
+        }
+      },
+    });
+  }
+
+  function setupContextMenuAndConfirmEvents() {
+    const menu = document.getElementById("module-context-menu");
+    if (menu) {
+      menu.addEventListener("click", (e) => {
+        const item = e.target.closest(".context-menu-item");
+        if (!item) return;
+        const action = item.getAttribute("data-action");
+        const moduleId = AppState.contextMenu.moduleId;
+        const triggerEl = AppState.contextMenu.triggerEl;
+        if (!moduleId) {
+          closeModuleContextMenu(false);
+          return;
+        }
+        closeModuleContextMenu(false);
+
+        if (action === "pin") {
+          togglePinModule(moduleId);
+        } else if (action === "update") {
+          updateModuleFromContextMenu(moduleId);
+        } else if (action === "folder") {
+          openModuleFolder(moduleId);
+        } else if (action === "delete") {
+          deleteModuleWithConfirm(moduleId, triggerEl);
+        }
+      });
+
+      menu.addEventListener("keydown", (e) => {
+        const items = Array.from(menu.querySelectorAll(".context-menu-item:not([disabled])"));
+        if (items.length === 0) return;
+        const idx = items.indexOf(document.activeElement);
+
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          items[(idx + 1) % items.length].focus();
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          items[(idx - 1 + items.length) % items.length].focus();
+        } else if (e.key === "Home") {
+          e.preventDefault();
+          items[0].focus();
+        } else if (e.key === "End") {
+          e.preventDefault();
+          items[items.length - 1].focus();
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          closeModuleContextMenu(true);
+        } else if (e.key === "Tab") {
+          e.preventDefault();
+          closeModuleContextMenu(true);
+        }
+      });
+    }
+
+    document.addEventListener("click", (e) => {
+      const m = document.getElementById("module-context-menu");
+      if (!m || m.hasAttribute("hidden")) return;
+      if (!m.contains(e.target) && !e.target.closest(".tool-item-menu-btn")) {
+        closeModuleContextMenu(false);
+      }
+    });
+
+    window.addEventListener("resize", () => closeModuleContextMenu(false));
+    if (dom.toolList) {
+      dom.toolList.addEventListener("scroll", () => closeModuleContextMenu(false));
+    }
+
+    const confirmModal = document.getElementById("confirm-modal");
+    const cancelBtn = document.getElementById("confirm-btn-cancel");
+    const okBtn = document.getElementById("confirm-btn-ok");
+
+    if (cancelBtn) {
+      cancelBtn.addEventListener("click", () => closeConfirmModal(true));
+    }
+    if (okBtn) {
+      okBtn.addEventListener("click", async () => {
+        const cb = AppState.confirmState.onConfirm;
+        closeConfirmModal(false);
+        if (cb) await cb();
+      });
+    }
+    if (confirmModal) {
+      confirmModal.addEventListener("click", (e) => {
+        if (e.target === confirmModal) {
+          closeConfirmModal(true);
+        }
+      });
     }
   }
 
@@ -1330,10 +1939,29 @@
 
           case "Enter":
           case " ":
-            e.preventDefault();
             if (document.activeElement && document.activeElement.classList.contains("tool-item")) {
+              e.preventDefault();
               const modId = document.activeElement.getAttribute("data-id");
               selectModule(modId, true, tabId);
+            }
+            break;
+
+          case "ContextMenu":
+          case "F10":
+            if (e.key === "F10" && !e.shiftKey) break;
+            if (document.activeElement) {
+              const row = document.activeElement.closest(".tool-item-row");
+              if (row) {
+                e.preventDefault();
+                const modId = row.getAttribute("data-id");
+                const tabBtn = row.querySelector(".tool-item");
+                const menuBtn = row.querySelector(".tool-item-menu-btn");
+                openModuleContextMenu(modId, {
+                  anchorEl: menuBtn || tabBtn,
+                  triggerEl: document.activeElement,
+                  menuBtnEl: menuBtn,
+                });
+              }
             }
             break;
         }
@@ -1379,8 +2007,20 @@
         return;
       }
 
-      // Escape tuşu ile modalı kapat veya menüye dön
+      // Escape tuşu ile açık menü/modalı kapat veya sol menüye dön
       if (e.key === "Escape") {
+        const confirmModal = document.getElementById("confirm-modal");
+        if (confirmModal && !confirmModal.hasAttribute("hidden")) {
+          e.preventDefault();
+          closeConfirmModal(true);
+          return;
+        }
+        const ctxMenu = document.getElementById("module-context-menu");
+        if (ctxMenu && !ctxMenu.hasAttribute("hidden")) {
+          e.preventDefault();
+          closeModuleContextMenu(true);
+          return;
+        }
         if (!dom.settingsModal.hasAttribute("hidden")) {
           e.preventDefault();
           closeSettingsModal();
@@ -1451,6 +2091,7 @@
 
           announce(`${AppState.modulesByTab.tools.length} adet araç başarıyla yüklendi.`);
           setTimeout(() => checkForUpdates(true), 2000);
+          setTimeout(() => checkModuleUpdatesInBackground(), 2600);
           setTimeout(() => checkAndRunPendingInstalls(), 400);
         } catch (err) {
           console.error("Modüller alınırken hata:", err);

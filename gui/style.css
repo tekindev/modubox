@@ -1938,3 +1938,399 @@ html, body {
   outline: 2px solid var(--brand);
   outline-offset: 1px;
 }
+
+
+/* ==========================================================================
+   Modül Satırı, Sabitleme, Güncelleme Rozeti ve Üç Nokta Butonu
+   ========================================================================== */
+
+.tool-item-row {
+  display: flex;
+  align-items: center;
+  position: relative;
+  border-radius: var(--radius-sm);
+  transition: background-color 0.15s ease;
+}
+
+.tool-item-row:hover {
+  background-color: var(--bg-hover);
+}
+
+.tool-item-row.active {
+  background-color: var(--bg-selected);
+}
+
+.tool-item-row .tool-item {
+  flex: 1;
+  min-width: 0;
+  padding-right: 4px;
+  background: transparent !important;
+}
+
+.tool-item-row .tool-item:hover {
+  background: transparent !important;
+}
+
+.tool-item-name-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.tool-item-name-row .tool-item-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.tool-item-pin-badge {
+  font-size: 11px;
+  line-height: 1;
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+.tool-item-update-badge {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background-color: var(--status-online, #3ba55c);
+  color: #ffffff;
+  flex-shrink: 0;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+}
+
+.tool-item-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  margin-right: 4px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  font-size: 16px;
+  line-height: 1;
+  opacity: 0.45;
+  transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.tool-item-row:hover .tool-item-menu-btn,
+.tool-item-row:focus-within .tool-item-menu-btn,
+.tool-item-row.active .tool-item-menu-btn,
+.tool-item-menu-btn[aria-expanded="true"] {
+  opacity: 1;
+}
+
+.tool-item-menu-btn:hover,
+.tool-item-menu-btn:focus-visible {
+  background-color: var(--bg-tertiary);
+  color: var(--text-header);
+  opacity: 1;
+}
+
+.tool-pinned-divider {
+  height: 1px;
+  background-color: var(--border-subtle);
+  margin: 4px 8px;
+  opacity: 0.8;
+}
+
+/* ==========================================================================
+   Bağlam Menüsü (Context Menu)
+   ========================================================================== */
+
+.context-menu {
+  position: fixed;
+  z-index: 3000;
+  min-width: 215px;
+  padding: 6px;
+  border-radius: var(--radius-md, 8px);
+  background-color: var(--bg-tertiary);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: ctxFadeIn 0.12s ease;
+}
+
+.context-menu[hidden] {
+  display: none !important;
+}
+
+@keyframes ctxFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.context-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: var(--radius-sm, 5px);
+  background: transparent;
+  color: var(--text-normal);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.context-menu-item:hover,
+.context-menu-item:focus-visible {
+  background-color: var(--brand);
+  color: #ffffff;
+  outline: none;
+}
+
+.context-menu-item.highlight {
+  color: var(--status-online, #3ba55c);
+  font-weight: 600;
+}
+
+.context-menu-item.highlight:hover,
+.context-menu-item.highlight:focus-visible {
+  background-color: var(--status-online, #3ba55c);
+  color: #ffffff;
+}
+
+.context-menu-item.danger {
+  color: var(--status-danger, #ed4245);
+}
+
+.context-menu-item.danger:hover,
+.context-menu-item.danger:focus-visible {
+  background-color: var(--status-danger, #ed4245);
+  color: #ffffff;
+}
+
+.context-menu-icon {
+  width: 16px;
+  text-align: center;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.context-menu-label {
+  flex: 1;
+  white-space: nowrap;
+}
+
+.context-menu-separator {
+  height: 1px;
+  background-color: var(--border-subtle);
+  margin: 4px 6px;
+}
+
+/* ==========================================================================
+   Onay Penceresi (Confirm Modal)
+   ========================================================================== */
+
+.confirm-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 3500;
+  background-color: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: ctxFadeIn 0.14s ease;
+}
+
+.confirm-modal-backdrop[hidden] {
+  display: none !important;
+}
+
+.confirm-modal-dialog {
+  width: 100%;
+  max-width: 420px;
+  background-color: var(--bg-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg, 10px);
+  padding: 22px 24px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+
+.confirm-modal-title {
+  margin: 0 0 10px 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-header);
+}
+
+.confirm-modal-message {
+  margin: 0 0 20px 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text-normal);
+}
+
+.confirm-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.btn-danger {
+  background-color: var(--status-danger, #ed4245);
+  color: #ffffff;
+  border: none;
+}
+
+.btn-danger:hover {
+  filter: brightness(0.92);
+}
+
+/* ==========================================================================
+   Modül Mağazası Filtre Sekmeleri ve Sürüm Rozetleri
+   ========================================================================== */
+
+.store-update-count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  margin-left: auto;
+  border-radius: 999px;
+  background-color: var(--status-online, #3ba55c);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.store-update-count-badge[hidden] {
+  display: none !important;
+}
+
+.sidebar-store-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.sidebar-store-btn .store-update-count-badge {
+  margin-left: 0;
+  background-color: #ffffff;
+  color: var(--brand);
+}
+
+.store-update-all-btn {
+  background-color: var(--status-online, #3ba55c) !important;
+  border-color: transparent !important;
+}
+
+.store-update-all-btn[hidden] {
+  display: none !important;
+}
+
+.store-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 14px 0;
+}
+
+.store-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-secondary);
+  color: var(--text-normal);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.store-filter-btn:hover {
+  background-color: var(--bg-hover);
+  color: var(--text-header);
+}
+
+.store-filter-btn.active {
+  background-color: var(--brand);
+  border-color: var(--brand);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.store-filter-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background-color: rgba(128, 128, 128, 0.22);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.store-filter-btn.active .store-filter-count {
+  background-color: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+.store-filter-btn.has-updates:not(.active) .store-filter-count {
+  background-color: var(--status-online, #3ba55c);
+  color: #ffffff;
+}
+
+.store-version-badge {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background-color: var(--bg-tertiary);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.store-update-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background-color: rgba(59, 165, 92, 0.18);
+  border: 1px solid rgba(59, 165, 92, 0.5);
+  color: var(--status-online, #3ba55c);
+}
+
+.store-empty-filter {
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13.5px;
+  background-color: var(--bg-secondary);
+  border: 1px dashed var(--border-subtle);
+  border-radius: 8px;
+}

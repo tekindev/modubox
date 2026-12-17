@@ -19,7 +19,7 @@ import importlib.util
 from typing import Dict, Any, List, Optional, Tuple
 import webview
 
-APP_VERSION = "1.0.2"
+APP_VERSION = "1.0.3"
 GITHUB_REPO = "tekindev/modubox"
 
 # Türkçe karakter duyarlı sıralama tablosu
@@ -43,6 +43,7 @@ class SettingsManager:
         "sort_by": "usage",
         "modules_dir": "modules",
         "usage_stats": {},
+        "pinned_modules": [],
     }
 
     def __init__(self, config_path: str):
@@ -76,6 +77,12 @@ class SettingsManager:
                         self.settings.update(data)
                         if not isinstance(self.settings.get("usage_stats"), dict):
                             self.settings["usage_stats"] = {}
+                        if not isinstance(self.settings.get("pinned_modules"), list):
+                            self.settings["pinned_modules"] = []
+                        else:
+                            self.settings["pinned_modules"] = [
+                                str(x) for x in self.settings["pinned_modules"] if isinstance(x, str) and x.strip()
+                            ]
                         return self.settings
             except Exception as e:
                 print(f"[UYARI] ayarlar.json okunamadı, varsayılanlar yükleniyor: {e}")
@@ -115,10 +122,32 @@ class SettingsManager:
         """Ayarları günceller ve kaydeder."""
         self._check_reload()
         for k, v in new_settings.items():
-            if k in ("theme", "sort_by", "modules_dir", "usage_stats"):
+            if k in ("theme", "language", "sort_by", "modules_dir", "usage_stats", "pinned_modules"):
                 self.settings[k] = v
         self.save()
         return self.get_all()
+
+    def toggle_pin_module(self, module_id: str) -> Tuple[bool, List[str]]:
+        """Bir modülü sabitler veya sabitlemesini kaldırır."""
+        self._check_reload()
+        pinned = list(self.settings.get("pinned_modules") or [])
+        if module_id in pinned:
+            pinned = [m for m in pinned if m != module_id]
+            is_pinned = False
+        else:
+            pinned.append(module_id)
+            is_pinned = True
+        self.settings["pinned_modules"] = pinned
+        self.save()
+        return is_pinned, pinned
+
+    def remove_pinned_module(self, module_id: str) -> None:
+        """Silinen bir modülü sabitleme listesinden temizler."""
+        self._check_reload()
+        pinned = list(self.settings.get("pinned_modules") or [])
+        if module_id in pinned:
+            self.settings["pinned_modules"] = [m for m in pinned if m != module_id]
+            self.save()
 
     def record_usage(self, module_id: str) -> int:
         """Bir modülün kullanım/açılma sayısını artırır."""
@@ -143,12 +172,18 @@ class SettingsManager:
             self._check_reload()
             if "theme" in data and data["theme"] in ("dark", "light"):
                 self.settings["theme"] = data["theme"]
+            if "language" in data and data["language"] in ("tr", "en", "de", "fr", "es"):
+                self.settings["language"] = data["language"]
             if "sort_by" in data and data["sort_by"] in ("usage", "alphabetical", "alphabetical_desc", "default"):
                 self.settings["sort_by"] = data["sort_by"]
             if "modules_dir" in data and isinstance(data["modules_dir"], str) and data["modules_dir"].strip():
                 self.settings["modules_dir"] = data["modules_dir"].strip()
             if "usage_stats" in data and isinstance(data["usage_stats"], dict):
                 self.settings["usage_stats"] = data["usage_stats"]
+            if "pinned_modules" in data and isinstance(data["pinned_modules"], list):
+                self.settings["pinned_modules"] = [
+                    str(x) for x in data["pinned_modules"] if isinstance(x, str) and x.strip()
+                ]
 
             self.save()
             return {"success": True, "settings": self.get_all()}
@@ -293,25 +328,31 @@ class ModuleManager:
         modules = [dict(mod["meta"]) for mod in items]
         sort_by = self.settings_mgr.get("sort_by", "usage")
         usage_stats = self.settings_mgr.get("usage_stats", {})
+        pinned_set = set(self.settings_mgr.get("pinned_modules", []) or [])
 
-        # Modül meta verisine anlık kullanım sayısını da ekle
+        # Modül meta verisine kullanım sayısı, sabitleme durumu ve sürüm ekle
         for m in modules:
             m["usage_count"] = usage_stats.get(m["id"], 0)
+            m["pinned"] = m["id"] in pinned_set
+            m["version"] = str(m.get("version") or "1.0.0")
 
-        if sort_by == "usage":
-            # En çok kullanılanlar en başta, eşitlikte Türkçe alfabetik
-            modules.sort(
-                key=lambda m: (-m.get("usage_count", 0), tr_sort_key(m.get("name", "")))
-            )
-        elif sort_by == "alphabetical":
-            # A'dan Z'ye alfabetik
-            modules.sort(key=lambda m: tr_sort_key(m.get("name", "")))
-        elif sort_by == "alphabetical_desc":
-            # Z'den A'ya ters alfabetik
-            modules.sort(key=lambda m: tr_sort_key(m.get("name", "")), reverse=True)
-        # default ise olduğu gibi bırak
+        pinned_mods = [m for m in modules if m["pinned"]]
+        unpinned_mods = [m for m in modules if not m["pinned"]]
 
-        return modules
+        def sort_group(group: List[Dict[str, Any]]) -> None:
+            if sort_by == "usage":
+                group.sort(
+                    key=lambda m: (-m.get("usage_count", 0), tr_sort_key(m.get("name", "")))
+                )
+            elif sort_by == "alphabetical":
+                group.sort(key=lambda m: tr_sort_key(m.get("name", "")))
+            elif sort_by == "alphabetical_desc":
+                group.sort(key=lambda m: tr_sort_key(m.get("name", "")), reverse=True)
+
+        sort_group(pinned_mods)
+        sort_group(unpinned_mods)
+
+        return pinned_mods + unpinned_mods
 
     def get_module_view(self, module_id: str) -> str:
         """Modülün view.html içeriğini okur."""
@@ -483,6 +524,41 @@ class AppAPI:
     def uninstall_store_module(self, module_id: str) -> Dict[str, Any]:
         """Belirtilen modülü diskten kaldırır."""
         return self.store_mgr.uninstall_module(module_id)
+
+    def update_all_store_modules(self) -> Dict[str, Any]:
+        """Yalnızca güncelleme bekleyen kurulu modülleri günceller."""
+        return self.store_mgr.update_all_outdated()
+
+    def toggle_pin_module(self, module_id: str) -> Dict[str, Any]:
+        """Bir modülü sabitler veya sabitlemesini kaldırır."""
+        try:
+            is_pinned, pinned_list = self.settings_mgr.toggle_pin_module(module_id)
+            return {
+                "success": True,
+                "module_id": module_id,
+                "pinned": is_pinned,
+                "pinned_modules": pinned_list,
+                "modules": self.mgr.get_sorted_modules("tools"),
+            }
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+
+    def open_module_folder(self, module_id: str) -> Dict[str, Any]:
+        """Belirtilen modülün diskteki klasörünü dosya gezgininde açar."""
+        try:
+            mod_info = self.mgr.loaded_modules.get(module_id)
+            folder_path = mod_info.get("folder_path") if mod_info else os.path.join(self.mgr.modules_dir, "araclar", module_id)
+            if not folder_path or not os.path.isdir(folder_path):
+                return {"success": False, "error": "Modül klasörü bulunamadı."}
+            if os.name == "nt":
+                os.startfile(folder_path)
+            elif sys.platform == "darwin":
+                subprocess.Popen(["open", folder_path])
+            else:
+                subprocess.Popen(["xdg-open", folder_path])
+            return {"success": True, "path": folder_path}
+        except Exception as e:
+            return {"success": False, "error": str(e)}
 
     def get_store_progress(self) -> Dict[str, Any]:
         """Devam eden modül/araç indirme ilerlemesini döner."""
@@ -897,6 +973,17 @@ class ModuleStoreManager:
                     extracted_any = True
         return extracted_any
 
+    def _get_local_module_version(self, module_id: str) -> Optional[str]:
+        meta_path = os.path.join(self._araclar_dir(), module_id, "meta.json")
+        if not os.path.isfile(meta_path):
+            return None
+        try:
+            with open(meta_path, "r", encoding="utf-8") as f:
+                local_meta = json.load(f)
+            return str(local_meta.get("version") or "1.0.0")
+        except Exception:
+            return "1.0.0"
+
     def get_catalog(self, force_refresh: bool = False) -> Dict[str, Any]:
         try:
             with self._lock:
@@ -925,13 +1012,23 @@ class ModuleStoreManager:
                                 for d in deps
                             ]
                             installed_mod = os.path.isfile(os.path.join(araclar_dir, mod_id, "tool.py"))
+                            remote_version = str(meta.get("version") or "1.0.0")
+                            local_version = self._get_local_module_version(mod_id) if installed_mod else None
+                            update_available = bool(
+                                installed_mod
+                                and UpdateManager.parse_version(remote_version) > UpdateManager.parse_version(local_version or "1.0.0")
+                            )
                             catalog.append({
                                 "id": mod_id,
                                 "name": meta.get("name", mod_id),
                                 "description": meta.get("description", ""),
                                 "icon": meta.get("icon", "tool"),
                                 "languages": meta.get("languages", ["tr"]),
+                                "version": remote_version,
+                                "remote_version": remote_version,
+                                "local_version": local_version,
                                 "installed": installed_mod,
+                                "update_available": update_available,
                                 "deps": dep_statuses,
                             })
 
@@ -985,12 +1082,46 @@ class ModuleStoreManager:
         finally:
             self._set_progress(active=False, stage="", percent=0, downloaded_mb=0.0, total_mb=0.0, speed_mbps=0.0)
 
+    def update_all_outdated(self) -> Dict[str, Any]:
+        cat_res = self.get_catalog(force_refresh=True)
+        if not cat_res.get("success"):
+            return cat_res
+        outdated = [item for item in cat_res.get("catalog", []) if item.get("update_available")]
+        if not outdated:
+            return {"success": True, "modules": self.mgr.get_sorted_modules(), "updated": []}
+        try:
+            with self._lock:
+                self._set_progress(active=True, stage="Güncellemeler indiriliyor...", percent=0, downloaded_mb=0.0, total_mb=0.0, speed_mbps=0.0)
+                zip_path = self._ensure_repo_zip(force_refresh=False)
+                needed_deps = set()
+                updated_ids = []
+                total = len(outdated)
+                for idx, item in enumerate(outdated, start=1):
+                    mod_id = item["id"]
+                    pct = int((idx * 100) / total)
+                    self._set_progress(stage=f"'{mod_id}' güncelleniyor ({idx}/{total})...", percent=pct)
+                    if self._extract_module_from_zip(zip_path, mod_id):
+                        updated_ids.append(mod_id)
+                        for dep in self.MODULE_BINARY_DEPS.get(mod_id, []):
+                            needed_deps.add(dep)
+
+                for dep in sorted(needed_deps):
+                    self._ensure_binary_dep(dep)
+
+                modules = self.mgr.discover_and_load_modules()
+                return {"success": True, "modules": modules, "updated": updated_ids}
+        except Exception as e:
+            return {"success": False, "error": f"Toplu güncelleme hatası: {str(e)}"}
+        finally:
+            self._set_progress(active=False, stage="", percent=0, downloaded_mb=0.0, total_mb=0.0, speed_mbps=0.0)
+
     def uninstall_module(self, module_id: str) -> Dict[str, Any]:
         try:
             with self._lock:
                 target_dir = os.path.join(self._araclar_dir(), module_id)
                 if os.path.isdir(target_dir):
                     shutil.rmtree(target_dir)
+                self.mgr.settings_mgr.remove_pinned_module(module_id)
                 modules = self.mgr.discover_and_load_modules()
                 return {"success": True, "modules": modules, "uninstalled_id": module_id}
         except Exception as e:

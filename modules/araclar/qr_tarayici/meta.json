@@ -1,5 +1,6 @@
 {
   "id": "qr_tarayici",
+  "version": "1.0.0",
   "name": "QR Kod Tarayıcı",
   "description": "Görsel yükleme, panodan tarama ve canlı kamera ile anında QR kod okuma",
   "entry": "tool.py",

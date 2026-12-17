@@ -1,5 +1,6 @@
 {
   "id": "medya_donusturucu",
+  "version": "1.0.0",
   "name": "Ses & Video Dönüştürücü",
   "description": "Ses ve video dosyalarını tekil, çoklu veya klasör halinde toplu dönüştürme ve çıkarma aracı",
   "entry": "tool.py",

@@ -1,5 +1,6 @@
 {
   "id": "resim_donusturucu",
+  "version": "1.0.0",
   "name": "Resim Dönüştürücü",
   "description": "Görselleri PNG, JPG, WEBP, ICO, PDF, BMP, TIFF ve GIF formatlarına dönüştürme, boyutlandırma ve sıkıştırma aracı",
   "entry": "tool.py",

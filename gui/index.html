@@ -93,6 +93,7 @@
               aria-label="Modül Yükle Mağazasını Aç"
             >
               <span data-i18n="sidebar.install_modules">+ Modül Yükle</span>
+              <span class="store-update-count-badge" id="sidebar-store-update-badge" hidden>0</span>
             </button>
 
             <!-- Ayarlar Buton Çubuğu -->
@@ -218,6 +219,7 @@
           >
             <span class="settings-tab-icon" aria-hidden="true"></span>
             <span data-i18n="settings.tab.store">Modül Yükle</span>
+            <span class="store-update-count-badge" id="settings-store-update-badge" hidden>0</span>
           </button>
         </div>
       </div>
@@ -448,6 +450,14 @@
 
               <div class="shortcut-row">
                 <div class="shortcut-meta">
+                  <span class="shortcut-title" data-i18n="ctx.menu_label">Modül eylemleri</span>
+                  <span class="shortcut-sub" data-i18n="shortcuts.ctx_menu">Modül bağlam menüsünü aç (Sabitle, Güncelle, Sil)</span>
+                </div>
+                <div class="shortcut-keys"><kbd>Sağ Tık</kbd> / <kbd>Menu</kbd> / <kbd>Shift+F10</kbd></div>
+              </div>
+
+              <div class="shortcut-row">
+                <div class="shortcut-meta">
                   <span class="shortcut-title">Bileşenler Arasında İlerle</span>
                   <span class="shortcut-sub">Erişilebilir tüm form ve buton elemanları arasında sırayla dolaşır</span>
                 </div>
@@ -598,8 +608,30 @@
               <button type="button" class="btn btn-primary" id="btn-store-install-all" data-i18n="store.install_all">
                 Tüm Modülleri &amp; Araçları Kur
               </button>
+              <button type="button" class="btn btn-primary store-update-all-btn" id="btn-store-update-all" hidden>
+                Güncellemeleri Yükle
+              </button>
               <button type="button" class="btn btn-secondary" id="btn-store-refresh" data-i18n="store.refresh">
                 Listeyi Yenile
+              </button>
+            </div>
+
+            <div class="store-filter-bar" id="store-filter-bar" role="tablist" aria-label="Modül Filtreleri">
+              <button type="button" class="store-filter-btn active" role="tab" aria-selected="true" data-filter="all">
+                <span data-i18n="store.filter.all">Tümü</span>
+                <span class="store-filter-count" id="store-count-all">0</span>
+              </button>
+              <button type="button" class="store-filter-btn" role="tab" aria-selected="false" data-filter="available">
+                <span data-i18n="store.filter.available">İndirilebilir Modüller</span>
+                <span class="store-filter-count" id="store-count-available">0</span>
+              </button>
+              <button type="button" class="store-filter-btn" role="tab" aria-selected="false" data-filter="installed">
+                <span data-i18n="store.filter.installed">Kurulu Modüller</span>
+                <span class="store-filter-count" id="store-count-installed">0</span>
+              </button>
+              <button type="button" class="store-filter-btn" role="tab" aria-selected="false" data-filter="updates">
+                <span data-i18n="store.filter.updates">Güncelleme Bekleyenler</span>
+                <span class="store-filter-count" id="store-count-updates">0</span>
               </button>
             </div>
 
@@ -620,6 +652,54 @@
             <div class="store-catalog-list" id="store-catalog-list"></div>
           </section>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modül Bağlam Menüsü (Sağ Tık / Uygulama Tuşu / Üç Nokta) -->
+  <div
+    id="module-context-menu"
+    class="context-menu"
+    role="menu"
+    data-i18n-aria-label="ctx.menu_label"
+    aria-label="Modül eylemleri"
+    hidden
+  >
+    <button type="button" class="context-menu-item" role="menuitem" id="ctx-btn-pin" data-action="pin">
+      <span class="context-menu-icon" aria-hidden="true">📌</span>
+      <span class="context-menu-label" id="ctx-label-pin" data-i18n="ctx.pin">Üste Sabitle</span>
+    </button>
+    <button type="button" class="context-menu-item" role="menuitem" id="ctx-btn-update" data-action="update">
+      <span class="context-menu-icon" aria-hidden="true">↻</span>
+      <span class="context-menu-label" id="ctx-label-update" data-i18n="ctx.update">Modülü Güncelle</span>
+    </button>
+    <button type="button" class="context-menu-item" role="menuitem" id="ctx-btn-folder" data-action="folder">
+      <span class="context-menu-icon" aria-hidden="true">📂</span>
+      <span class="context-menu-label" data-i18n="ctx.open_folder">Modül Klasörünü Aç</span>
+    </button>
+    <div class="context-menu-separator" role="separator"></div>
+    <button type="button" class="context-menu-item danger" role="menuitem" id="ctx-btn-delete" data-action="delete">
+      <span class="context-menu-icon" aria-hidden="true">🗑</span>
+      <span class="context-menu-label" data-i18n="ctx.delete">Modülü Sil</span>
+    </button>
+  </div>
+
+  <!-- Onay Penceresi (Modül Silme vb.) -->
+  <div
+    id="confirm-modal"
+    class="confirm-modal-backdrop"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="confirm-modal-title"
+    aria-describedby="confirm-modal-message"
+    hidden
+  >
+    <div class="confirm-modal-dialog">
+      <h3 class="confirm-modal-title" id="confirm-modal-title" data-i18n="confirm.delete_title">Modülü Sil</h3>
+      <p class="confirm-modal-message" id="confirm-modal-message"></p>
+      <div class="confirm-modal-actions">
+        <button type="button" class="btn btn-secondary" id="confirm-btn-cancel" data-i18n="confirm.cancel">İptal</button>
+        <button type="button" class="btn btn-danger" id="confirm-btn-ok" data-i18n="confirm.delete_btn">Sil</button>
       </div>
     </div>
   </div>
