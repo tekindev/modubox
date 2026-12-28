@@ -1278,9 +1278,10 @@
             options: options,
           });
 
-          if (!res || !res.data || !res.data.success) {
-            const err = (res && res.data && res.data.error) || "İndirme başlatılamadı.";
+          if (!res || !res.success || !res.data || !res.data.success) {
+            const err = (res && res.data && res.data.error) || (res && res.error) || "İndirme başlatılamadı.";
             notify(err, "error");
+            progressPanel.style.display = "none";
             btnDownload.disabled = false;
             return;
           }
@@ -1288,6 +1289,7 @@
           notify(`${selectedItems.length} video için indirme işlemi başlatıldı.`, "success");
           startStatusPolling();
         } catch (e) {
+          progressPanel.style.display = "none";
           btnDownload.disabled = false;
           notify("Hata: " + (e.message || e), "error");
         }
@@ -1298,6 +1300,12 @@
         if (downloadPollInterval) clearInterval(downloadPollInterval);
 
         downloadPollInterval = setInterval(async () => {
+          if (!document.body.contains(progressPanel)) {
+            clearInterval(downloadPollInterval);
+            downloadPollInterval = null;
+            return;
+          }
+
           try {
             const res = await callAction(MODULE_ID, "get_download_status");
             if (!res || !res.data) return;
@@ -1310,19 +1318,29 @@
               downloadPollInterval = null;
               btnDownload.disabled = false;
               btnCancelDownload.style.display = "none";
-              btnOpenFolder.style.display = "inline-flex";
+              btnOpenFolder.style.display = (st.status === "error" && !(st.completed_videos > 0)) ? "none" : "inline-flex";
               progressSpinner.style.display = "none";
 
               if (st.status === "completed") {
-                progressStatusText.textContent = "Tüm İndirmeler Tamamlandı!";
                 progressBarFill.style.width = "100%";
-                notify("Tüm seçili videolar başarıyla indirildi!", "success");
+                if ((st.failed_videos || 0) > 0) {
+                  progressStatusText.textContent = `${st.completed_videos || 0}/${st.total_videos || 0} video indirildi (${st.failed_videos} başarısız)`;
+                  logContent.style.display = "block";
+                  logArrow.textContent = "▲ Gizle";
+                  notify(progressStatusText.textContent, "warning");
+                } else {
+                  progressStatusText.textContent = "Tüm İndirmeler Tamamlandı!";
+                  notify("Tüm seçili videolar başarıyla indirildi!", "success");
+                }
               } else if (st.status === "cancelled") {
                 progressStatusText.textContent = "İndirme İptal Edildi.";
                 notify("İndirme işlemi iptal edildi.", "warning");
               } else if (st.status === "error") {
-                progressStatusText.textContent = "İndirme Sırasında Hata Oluştu.";
-                notify("İndirme hatası: " + st.error_message, "error");
+                progressStatusText.textContent = "İndirme Başarısız Oldu.";
+                currentFileText.textContent = st.error_message || "Video indirilemedi.";
+                logContent.style.display = "block";
+                logArrow.textContent = "▲ Gizle";
+                notify("İndirme hatası: " + (st.error_message || "Video indirilemedi."), "error");
               }
             }
           } catch (e) {

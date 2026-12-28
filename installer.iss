@@ -1,6 +1,6 @@
 ; ModuBox Inno Setup Kurulum Betigi
 #ifndef AppVersion
-  #define AppVersion "1.0.4"
+  #define AppVersion "1.0.5"
 #endif
 
 [Setup]
@@ -143,6 +143,12 @@ german.CompYt=YouTube-Downloader (yt-dlp & FFmpeg auto)
 french.CompYt=Téléchargeur YouTube (yt-dlp & FFmpeg auto)
 spanish.CompYt=Descargador de YouTube (yt-dlp y FFmpeg auto)
 
+turkish.UninstallCleanData=ModuBox ayarları, indirilen modüller ve harici araçlar (C:\ModuBox klasörünün tamamı) da kalıcı olarak silinsin mi?
+english.UninstallCleanData=Do you also want to permanently delete ModuBox settings, downloaded modules, and external tools (the entire installation folder)?
+german.UninstallCleanData=Möchten Sie auch alle ModuBox-Einstellungen, heruntergeladenen Module und externen Tools (den gesamten Installationsordner) dauerhaft löschen?
+french.UninstallCleanData=Voulez-vous également supprimer définitivement les paramètres ModuBox, les modules téléchargés et les outils externes (tout le dossier d'installation) ?
+spanish.UninstallCleanData=¿Deseas eliminar también de forma permanente la configuración de ModuBox, los módulos descargados y las herramientas externas (toda la carpeta de instalación)?
+
 [Types]
 Name: "full"; Description: "{cm:TypeFull}"
 Name: "minimal"; Description: "{cm:TypeMinimal}"
@@ -251,6 +257,23 @@ begin
     begin
       PendingPath := ConfigDir + '\pending_install.json';
       SaveStringToFile(PendingPath, '[' + PendingList + ']', False);
+    end;
+  end;
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  AppDir: String;
+begin
+  if (CurUninstallStep = usPostUninstall) and (not UninstallSilent) then
+  begin
+    AppDir := ExpandConstant('{app}');
+    if DirExists(AppDir) then
+    begin
+      if MsgBox(ExpandConstant('{cm:UninstallCleanData}'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
+      begin
+        DelTree(AppDir, True, True, True);
+      end;
     end;
   end;
 end;

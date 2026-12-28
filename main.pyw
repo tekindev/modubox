@@ -19,7 +19,7 @@ import importlib.util
 from typing import Dict, Any, List, Optional, Tuple
 import webview
 
-APP_VERSION = "1.0.4"
+APP_VERSION = "1.0.5"
 GITHUB_REPO = "tekindev/modubox"
 
 # Türkçe karakter duyarlı sıralama tablosu
@@ -801,7 +801,8 @@ class ModuleStoreManager:
     """GitHub üzerinden modülleri ve harici CLI araçlarını (ffmpeg, yt-dlp, pandoc) indirip kuran yönetici."""
 
     REPO_ZIP_URL = f"https://codeload.github.com/{GITHUB_REPO}/zip/refs/heads/main"
-    YTDLP_URL = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_x86.exe"
+    YTDLP_URL = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe"
+    YTDLP_X86_URL = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_x86.exe"
     FFMPEG_ZIP_URL = "https://github.com/BtbN/FFmpeg-Builds/releases/latest/download/ffmpeg-master-latest-win64-gpl.zip"
     PANDOC_API_URL = "https://api.github.com/repos/jgm/pandoc/releases/latest"
 
@@ -857,7 +858,12 @@ class ModuleStoreManager:
         if dep_key == "ffmpeg":
             return os.path.isfile(os.path.join(tools_dir, "ffmpeg.exe")) or bool(shutil.which("ffmpeg"))
         if dep_key == "yt-dlp":
-            return os.path.isfile(os.path.join(tools_dir, "yt-dlp_x86.exe")) or bool(shutil.which("yt-dlp"))
+            return (
+                os.path.isfile(os.path.join(tools_dir, "yt-dlp.exe"))
+                or os.path.isfile(os.path.join(tools_dir, "yt-dlp_x86.exe"))
+                or bool(shutil.which("yt-dlp"))
+                or bool(shutil.which("yt-dlp_x86"))
+            )
         if dep_key == "pandoc":
             return os.path.isfile(os.path.join(tools_dir, "pandoc.exe")) or bool(shutil.which("pandoc"))
         return True
@@ -920,9 +926,12 @@ class ModuleStoreManager:
 
         tools_dir = self._tools_dir()
         if dep_key == "yt-dlp":
-            dest = os.path.join(tools_dir, "yt-dlp_x86.exe")
+            is_64bit = sys.maxsize > 2**32
+            exe_name = "yt-dlp.exe" if is_64bit else "yt-dlp_x86.exe"
+            download_url = self.YTDLP_URL if is_64bit else self.YTDLP_X86_URL
+            dest = os.path.join(tools_dir, exe_name)
             tmp_exe = dest + ".tmp"
-            self._download_file(self.YTDLP_URL, tmp_exe, timeout=120, label="yt-dlp indiriliyor...")
+            self._download_file(download_url, tmp_exe, timeout=120, label="yt-dlp indiriliyor...")
             os.replace(tmp_exe, dest)
             return
 

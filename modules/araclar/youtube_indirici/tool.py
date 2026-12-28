@@ -9,8 +9,10 @@ import re
 import sys
 import json
 import time
+import shutil
 import threading
 import subprocess
+import importlib.util
 from typing import Dict, Any, List, Optional
 import webview
 
@@ -55,10 +57,11 @@ class Tool:
             os.path.abspath(os.path.join(base_module_dir, "..", "..", "modules", "tools_tools")),
         ]
         self.tools_dir = next((p for p in possible_tools if os.path.isdir(p)), possible_tools[0])
-        
-        self.ytdlp_exe = os.path.join(self.tools_dir, "yt-dlp_x86.exe")
-        self.ffmpeg_exe = os.path.join(self.tools_dir, "ffmpeg.exe")
-        self.ffplay_exe = os.path.join(self.tools_dir, "ffplay.exe")
+
+        ytdlp_cmd = self._get_ytdlp_cmd()
+        self.ytdlp_exe = ytdlp_cmd[0] if ytdlp_cmd else os.path.join(self.tools_dir, "yt-dlp.exe")
+        self.ffmpeg_exe = self._get_ffmpeg_exe() or os.path.join(self.tools_dir, "ffmpeg.exe")
+        self.ffplay_exe = self._get_ffplay_exe() or os.path.join(self.tools_dir, "ffplay.exe")
 
         # İndirme durumu yönetimi
         self._lock = threading.Lock()
@@ -70,6 +73,7 @@ class Tool:
             "status": "idle",  # "idle", "downloading", "completed", "cancelled", "error"
             "total_videos": 0,
             "completed_videos": 0,
+            "failed_videos": 0,
             "current_index": 0,
             "current_title": "",
             "percent": 0.0,
@@ -81,6 +85,38 @@ class Tool:
             "error_message": "",
             "finished_files": []
         }
+
+    def _get_ytdlp_cmd(self) -> Optional[List[str]]:
+        """yt-dlp çalıştırma komutunu tools_dir, sistem PATH ve Python modülü sırasıyla çözer."""
+        for name in ("yt-dlp.exe", "yt-dlp_x86.exe"):
+            candidate = os.path.join(self.tools_dir, name)
+            if os.path.isfile(candidate):
+                return [candidate]
+        for name in ("yt-dlp", "yt-dlp_x86"):
+            found = shutil.which(name)
+            if found:
+                return [found]
+        if not getattr(sys, "frozen", False):
+            try:
+                if importlib.util.find_spec("yt_dlp") is not None:
+                    return [sys.executable, "-m", "yt_dlp"]
+            except Exception:
+                pass
+        return None
+
+    def _get_ffmpeg_exe(self) -> Optional[str]:
+        """ffmpeg yürütülebilir dosyasını tools_dir veya sistem PATH içinde bulur."""
+        candidate = os.path.join(self.tools_dir, "ffmpeg.exe")
+        if os.path.isfile(candidate):
+            return candidate
+        return shutil.which("ffmpeg")
+
+    def _get_ffplay_exe(self) -> Optional[str]:
+        """ffplay yürütülebilir dosyasını tools_dir veya sistem PATH içinde bulur."""
+        candidate = os.path.join(self.tools_dir, "ffplay.exe")
+        if os.path.isfile(candidate):
+            return candidate
+        return shutil.which("ffplay")
 
     def get_default_download_folder(self) -> str:
         """Kullanıcının varsayılan İndirilenler (Downloads) klasör yolunu döner."""
@@ -129,14 +165,17 @@ class Tool:
         if url.startswith("youtube.com") or url.startswith("www.youtube.com") or url.startswith("youtu.be") or url.startswith("m.youtube.com"):
             url = "https://" + url
 
-        if not os.path.isfile(self.ytdlp_exe):
-            return {"success": False, "error": f"yt-dlp bulunamadı: {self.ytdlp_exe}"}
+        ytdlp_cmd = self._get_ytdlp_cmd()
+        if not ytdlp_cmd:
+            return {
+                "success": False,
+                "error": "yt-dlp bulunamadı. Lütfen Modül Mağazasından bağımlılıkları kurun veya yt-dlp'yi sistem PATH'ine ekleyin."
+            }
 
-        # Farklı ağ yapılandırmalarına (IPv4/IPv6, Android Client) karşı çok kademeli sorgu
+        # Farklı ağ yapılandırmalarına (IPv4/IPv6, alternatif istemci) karşı çok kademeli sorgu
         commands_to_try = [
             # 1. Standart IPv4 sorgusu
-            [
-                self.ytdlp_exe,
+            ytdlp_cmd + [
                 "--force-ipv4",
                 "--no-update",
                 "--no-warnings",
@@ -146,25 +185,22 @@ class Tool:
                 "--flat-playlist",
                 url
             ],
-            # 2. Android Client destekli IPv4 sorgusu
-            [
-                self.ytdlp_exe,
-                "--force-ipv4",
+            # 2. Otomatik IP (IPv6 destekli) sorgusu
+            ytdlp_cmd + [
                 "--no-update",
                 "--no-warnings",
                 "--no-check-certificates",
-                "--extractor-args", "youtube:player_client=android",
                 "--socket-timeout", "25",
                 "-J",
                 "--flat-playlist",
                 url
             ],
-            # 3. Otomatik IP (IPv6 destekli) sorgusu
-            [
-                self.ytdlp_exe,
+            # 3. Alternatif istemci (web / tv_embedded) sorgusu
+            ytdlp_cmd + [
                 "--no-update",
                 "--no-warnings",
                 "--no-check-certificates",
+                "--extractor-args", "youtube:player_client=web,tv_embedded",
                 "--socket-timeout", "25",
                 "-J",
                 "--flat-playlist",
@@ -183,6 +219,7 @@ class Tool:
                     text=True,
                     encoding="utf-8",
                     errors="ignore",
+                    timeout=45,
                     creationflags=CREATE_NO_WINDOW
                 )
 
@@ -225,7 +262,7 @@ class Tool:
                 for idx, entry in enumerate(data["entries"], 1):
                     if not entry:
                         continue
-                    v_id = entry.get("id") or ""
+                    v_id = entry.get("id") or f"video_{idx}"
                     v_title = entry.get("title") or f"Video #{idx}"
                     v_duration = entry.get("duration")
                     v_uploader = entry.get("uploader") or entry.get("channel") or ""
@@ -308,6 +345,19 @@ class Tool:
             if not items:
                 return {"success": False, "error": "İndirilecek video seçilmedi."}
 
+            if not self._get_ytdlp_cmd():
+                return {
+                    "success": False,
+                    "error": "yt-dlp bulunamadı. Lütfen Modül Mağazasından bağımlılıkları kurun veya yt-dlp'yi sistem PATH'ine ekleyin."
+                }
+
+            target_format = (options.get("format") or "mp4").lower()
+            if target_format in ("mp3", "m4a", "wav") and not self._get_ffmpeg_exe():
+                return {
+                    "success": False,
+                    "error": "Ses formatına dönüştürme için FFmpeg bulunamadı. Lütfen Modül Mağazasından veya sisteminizden FFmpeg kurun."
+                }
+
             output_dir = options.get("output_dir") or self.get_default_download_folder()
             
             # Oynatma listesi indiriliyorsa, o oynatma listesinin adıyla alt klasör oluştur
@@ -328,6 +378,7 @@ class Tool:
                 "status": "downloading",
                 "total_videos": len(items),
                 "completed_videos": 0,
+                "failed_videos": 0,
                 "current_index": 0,
                 "current_title": items[0].get("title", ""),
                 "percent": 0.0,
@@ -357,6 +408,76 @@ class Tool:
         is_audio = target_format in ("mp3", "m4a", "wav")
         total = len(items)
 
+        ytdlp_cmd = self._get_ytdlp_cmd()
+        ffmpeg_exe = self._get_ffmpeg_exe()
+
+        if not ytdlp_cmd:
+            with self._lock:
+                self._current_process = None
+                self.status["status"] = "error"
+                self.status["error_message"] = "yt-dlp bulunamadı."
+                self.status["logs"].append("[HATA] yt-dlp bulunamadı.")
+            return
+
+        if not is_audio and not ffmpeg_exe:
+            with self._lock:
+                self.status["logs"].append(
+                    "[UYARI] FFmpeg bulunamadı; yüksek çözünürlüklü birleştirme yerine tek akış indirilecek."
+                )
+
+        def _build_cmd(video_url: str, use_ipv4: bool) -> List[str]:
+            cmd = list(ytdlp_cmd)
+            if use_ipv4:
+                cmd.append("--force-ipv4")
+            cmd.extend([
+                "--no-update",
+                "--no-warnings",
+                "--no-check-certificates",
+                "--newline",
+                "--no-playlist",
+                "--socket-timeout", "25",
+                "--retries", "3",
+                "--fragment-retries", "3",
+            ])
+            if ffmpeg_exe:
+                cmd.extend(["--ffmpeg-location", ffmpeg_exe])
+            cmd.extend(["-o", os.path.join(output_dir, "%(title)s.%(ext)s")])
+
+            if is_audio:
+                cmd.extend(["-x", "--audio-format", target_format])
+                if target_format in ("mp3", "m4a"):
+                    bitrate = "0" if quality in ("best", "320k") else ("192k" if quality == "192k" else "128k")
+                    cmd.extend(["--audio-quality", bitrate])
+            elif ffmpeg_exe:
+                if target_format == "mp4":
+                    if quality == "best":
+                        fmt_selector = "bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio/best"
+                    else:
+                        height = quality.replace("p", "")
+                        fmt_selector = (
+                            f"bestvideo[height<={height}][ext=mp4]+bestaudio[ext=m4a]/"
+                            f"bestvideo[height<={height}]+bestaudio/best[height<={height}]/best"
+                        )
+                else:
+                    if quality == "best":
+                        fmt_selector = "bestvideo+bestaudio/best"
+                    else:
+                        height = quality.replace("p", "")
+                        fmt_selector = f"bestvideo[height<={height}]+bestaudio/best[height<={height}]/best"
+                cmd.extend(["-f", fmt_selector, "--merge-output-format", target_format])
+            else:
+                if quality == "best":
+                    fmt_selector = "best[ext=mp4]/best"
+                else:
+                    height = quality.replace("p", "")
+                    fmt_selector = f"best[height<={height}][ext=mp4]/best[height<={height}]/best"
+                cmd.extend(["-f", fmt_selector])
+
+            cmd.append(video_url)
+            return cmd
+
+        last_error = ""
+
         for idx, item in enumerate(items, 1):
             if self._cancel_flag:
                 break
@@ -373,104 +494,109 @@ class Tool:
                 self.status["overall_percent"] = round(((idx - 1) / total) * 100, 1)
                 self.status["logs"].append(f"[{idx}/{total}] İndiriliyor: {video_title}")
 
-            # yt-dlp argümanlarını oluştur
-            cmd = [
-                self.ytdlp_exe,
-                "--force-ipv4",
-                "--no-update",
-                "--no-warnings",
-                "--extractor-args", "youtube:player_client=android",
-                "--newline",
-                "--no-playlist",
-                "--ffmpeg-location", self.ffmpeg_exe,
-                "-o", os.path.join(output_dir, "%(title)s.%(ext)s")
-            ]
+            rc = -1
+            item_error = ""
 
-            if is_audio:
-                cmd.extend(["-x", "--audio-format", target_format])
-                if target_format == "mp3":
-                    bitrate = "0" if quality in ("best", "320k") else ("192k" if quality == "192k" else "128k")
-                    cmd.extend(["--audio-quality", bitrate])
-            else:
-                # Video formatı ve çözünürlük
-                if quality == "best":
-                    cmd.extend(["-f", "bestvideo+bestaudio/best"])
-                else:
-                    height = quality.replace("p", "")
-                    cmd.extend(["-f", f"bestvideo[height<={height}]+bestaudio/best[height<={height}]/best"])
-                
-                cmd.extend(["--merge-output-format", target_format])
-
-            cmd.append(video_url)
-
-            try:
-                proc = subprocess.Popen(
-                    cmd,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.STDOUT,
-                    text=True,
-                    encoding="utf-8",
-                    errors="ignore",
-                    creationflags=CREATE_NO_WINDOW
-                )
-                self._current_process = proc
-
-                # İlerleme çıktılarını satır satır çözümle
-                for line in iter(proc.stdout.readline, ""):
-                    if self._cancel_flag:
-                        proc.terminate()
-                        break
-                    
-                    line_clean = line.strip()
-                    if not line_clean:
-                        continue
-
-                    # İlerleme regex'leri
-                    pct_match = re.search(r"(\d+(?:\.\d+)?)%", line_clean)
-                    speed_match = re.search(r"at\s+([~0-9\.]+[KkMmGg]iB/s|[~0-9\.]+[KkMmGg]B/s)", line_clean)
-                    eta_match = re.search(r"ETA\s+(\d+:\d+)", line_clean)
-
-                    with self._lock:
-                        if pct_match:
-                            pct_val = float(pct_match.group(1))
-                            self.status["percent"] = pct_val
-                            # Genel ilerleme: (biten videolar + mevcut videonun yüzdesi) / toplam
-                            overall = ((idx - 1) + (pct_val / 100.0)) / total * 100.0
-                            self.status["overall_percent"] = round(overall, 1)
-
-                        if speed_match:
-                            self.status["speed"] = speed_match.group(1)
-
-                        if eta_match:
-                            self.status["eta"] = eta_match.group(1)
-
-                        if "[Merger]" in line_clean or "[ExtractAudio]" in line_clean or "Destination:" in line_clean:
-                            self.status["logs"].append(line_clean)
-
-                proc.stdout.close()
-                rc = proc.wait()
-
+            for attempt_idx, use_ipv4 in enumerate((True, False)):
                 if self._cancel_flag:
                     break
+                if attempt_idx == 1:
+                    with self._lock:
+                        self.status["logs"].append(f"[{idx}/{total}] Otomatik IP ile yeniden deneniyor...")
 
-                with self._lock:
-                    if rc == 0:
-                        self.status["completed_videos"] += 1
-                        self.status["percent"] = 100.0
-                        self.status["finished_files"].append(video_title)
-                        self.status["logs"].append(f"[{idx}/{total}] Tamamlandı: {video_title}")
-                    else:
-                        self.status["logs"].append(f"[UYARI] {video_title} indirilemedi (Hata kodu: {rc})")
+                cmd = _build_cmd(video_url, use_ipv4=use_ipv4)
+                try:
+                    proc = subprocess.Popen(
+                        cmd,
+                        stdout=subprocess.PIPE,
+                        stderr=subprocess.STDOUT,
+                        text=True,
+                        encoding="utf-8",
+                        errors="ignore",
+                        creationflags=CREATE_NO_WINDOW
+                    )
+                    self._current_process = proc
 
-            except Exception as ex:
-                with self._lock:
-                    self.status["logs"].append(f"[HATA] {video_title}: {str(ex)}")
+                    for line in iter(proc.stdout.readline, ""):
+                        if self._cancel_flag:
+                            proc.terminate()
+                            break
+
+                        line_clean = line.strip()
+                        if not line_clean:
+                            continue
+
+                        is_download_line = "[download]" in line_clean
+                        pct_match = re.search(r"(\d+(?:\.\d+)?)%", line_clean) if is_download_line else None
+                        speed_match = (
+                            re.search(r"at\s+([~0-9\.]+[KkMmGg]iB/s|[~0-9\.]+[KkMmGg]B/s)", line_clean)
+                            if is_download_line else None
+                        )
+                        eta_match = re.search(r"ETA\s+(\d+:\d+(?::\d+)?)", line_clean) if is_download_line else None
+
+                        with self._lock:
+                            if pct_match:
+                                pct_val = float(pct_match.group(1))
+                                self.status["percent"] = pct_val
+                                overall = ((idx - 1) + (pct_val / 100.0)) / total * 100.0
+                                self.status["overall_percent"] = round(overall, 1)
+
+                            if speed_match:
+                                self.status["speed"] = speed_match.group(1)
+
+                            if eta_match:
+                                self.status["eta"] = eta_match.group(1)
+
+                            if any(tok in line_clean for tok in ("[Merger]", "[ExtractAudio]", "Destination:", "ERROR:", "WARNING:")):
+                                self.status["logs"].append(line_clean)
+                                if "ERROR:" in line_clean:
+                                    item_error = line_clean
+
+                    proc.stdout.close()
+                    rc = proc.wait()
+
+                    if rc == 0 or self._cancel_flag:
+                        break
+                except Exception as ex:
+                    item_error = str(ex)
+                    with self._lock:
+                        self.status["logs"].append(f"[HATA] {video_title}: {item_error}")
+
+            if self._cancel_flag:
+                break
+
+            with self._lock:
+                if rc == 0:
+                    self.status["completed_videos"] += 1
+                    self.status["percent"] = 100.0
+                    self.status["overall_percent"] = round((idx / total) * 100, 1)
+                    self.status["finished_files"].append(video_title)
+                    self.status["logs"].append(f"[{idx}/{total}] Tamamlandı: {video_title}")
+                else:
+                    self.status["failed_videos"] += 1
+                    if item_error:
+                        last_error = item_error
+                    detail = f" - {item_error}" if item_error else ""
+                    self.status["logs"].append(f"[HATA] {video_title} indirilemedi (Hata kodu: {rc}){detail}")
 
         with self._lock:
             self._current_process = None
             if self._cancel_flag:
                 self.status["status"] = "cancelled"
                 self.status["logs"].append("İndirme kullanıcı tarafından iptal edildi.")
+            elif self.status["completed_videos"] == 0:
+                self.status["status"] = "error"
+                self.status["overall_percent"] = 0.0
+                self.status["error_message"] = last_error or "Seçili videolar indirilemedi."
+                self.status["logs"].append(f"[HATA] İndirme başarısız: {self.status['error_message']}")
+            elif self.status["failed_videos"] > 0:
+                self.status["status"] = "completed"
+                self.status["overall_percent"] = 100.0
+                self.status["error_message"] = f"{self.status['failed_videos']} video indirilemedi."
+                self.status["logs"].append(
+                    f"İndirme tamamlandı: {self.status['completed_videos']}/{total} başarılı, "
+                    f"{self.status['failed_videos']} başarısız."
+                )
             else:
                 self.status["status"] = "completed"
                 self.status["overall_percent"] = 100.0
@@ -495,12 +621,39 @@ class Tool:
 
     def play_with_ffplay(self, url: str) -> Dict[str, Any]:
         """İsteğe bağlı olarak videoyu veya sesi harici ffplay penceresinde başlatır."""
-        if not os.path.isfile(self.ffplay_exe):
-            return {"success": False, "error": "ffplay.exe bulunamadı."}
+        ffplay_exe = self._get_ffplay_exe()
+        if not ffplay_exe:
+            return {"success": False, "error": "ffplay bulunamadı. Lütfen FFmpeg'i kurun veya sistem PATH'ine ekleyin."}
+
+        ytdlp_cmd = self._get_ytdlp_cmd()
+        if not ytdlp_cmd:
+            return {"success": False, "error": "Akış bağlantısını almak için yt-dlp bulunamadı."}
 
         try:
-            # yt-dlp ile doğrudan stream url alıp ffplay'e verebiliriz veya doğrudan url açtırabiliriz
-            cmd = [self.ffplay_exe, "-autoexit", "-window_title", "Önizleme", url]
+            resolve_cmd = ytdlp_cmd + [
+                "--force-ipv4",
+                "--no-update",
+                "--no-warnings",
+                "--no-check-certificates",
+                "-f", "best[ext=mp4]/best",
+                "-g",
+                url
+            ]
+            res = subprocess.run(
+                resolve_cmd,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="ignore",
+                timeout=20,
+                creationflags=CREATE_NO_WINDOW
+            )
+            stream_url = next((line.strip() for line in (res.stdout or "").splitlines() if line.strip()), "")
+            if not stream_url:
+                err_msg = (res.stderr or "").strip() or "Oynatılabilir akış bağlantısı alınamadı."
+                return {"success": False, "error": err_msg}
+
+            cmd = [ffplay_exe, "-autoexit", "-window_title", "Önizleme", stream_url]
             subprocess.Popen(cmd, creationflags=CREATE_NO_WINDOW)
             return {"success": True}
         except Exception as e:
